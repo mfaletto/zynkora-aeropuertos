@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap');
+
+:root{
+  --aa-teal:#00A3B8;
+  --aa-teal-dark:#00808F;
+  --aa-green:#94CC78;
+  --aa-green-dark:#6FA855;
+  --aa-blue:#3D70B8;
+  --aa-blue-dark:#2C5590;
+  --aa-gray:#6E7178;
+  --aa-gray-light:#A9ACB2;
+  --aa-ink:#1B2430;
+  --aa-paper:#F7F9FA;
+  --aa-paper-dim:#EDF1F2;
+  --aa-line:#E1E6E8;
+  --aa-panic:#D64545;
+  --aa-panic-dark:#B23434;
+
+  --font-display:'Kanit',sans-serif;
+  --font-body:'Open Sans',sans-serif;
+
+  --radius-sm:10px;
+  --radius-md:16px;
+  --radius-lg:28px;
+  --shadow-soft:0 2px 14px rgba(27,36,48,.08);
+  --shadow-card:0 8px 30px rgba(27,36,48,.12);
+}
+
+*{box-sizing:border-box}
+body{font-family:var(--font-body);color:var(--aa-ink);margin:0}
+
+.aa-h1{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em}
+.aa-h2{font-family:var(--font-display);font-weight:600;letter-spacing:-.01em}
+.aa-eyebrow{font-family:var(--font-body);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--aa-teal-dark)}
+
+.aa-btn{
+  font-family:var(--font-display);font-weight:600;font-size:16px;
+  border:none;border-radius:var(--radius-sm);cursor:pointer;
+  padding:14px 22px;transition:transform .12s ease, box-shadow .12s ease;
+}
+.aa-btn:active{transform:scale(.97)}
+.aa-btn-teal{background:var(--aa-teal);color:#fff}
+.aa-btn-teal:hover{background:var(--aa-teal-dark)}
+.aa-btn-outline{background:#fff;color:var(--aa-ink);border:1.5px solid var(--aa-line)}
+.aa-btn-outline:hover{border-color:var(--aa-teal)}
+.aa-btn-green{background:var(--aa-green);color:#1B3A0F}
+.aa-btn-panic{background:var(--aa-panic);color:#fff}
+
+.aa-card{background:#fff;border-radius:var(--radius-md);box-shadow:var(--shadow-soft);border:1px solid var(--aa-line)}
+
+.aa-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;font-family:var(--font-body)}
+.aa-badge-teal{background:rgba(0,163,184,.12);color:var(--aa-teal-dark)}
+.aa-badge-green{background:rgba(148,204,120,.18);color:var(--aa-green-dark)}
+.aa-badge-blue{background:rgba(61,112,184,.12);color:var(--aa-blue-dark)}
+.aa-badge-panic{background:rgba(214,69,69,.12);color:var(--aa-panic-dark)}
+
+.aa-dot{width:8px;height:8px;border-radius:50%;display:inline-block}

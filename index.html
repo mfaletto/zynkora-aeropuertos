@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Demo · Tótem de Asistencia · Aeropuertos Argentina</title>
+<link rel="stylesheet" href="shared/brand.css" />
+<style>
+  html,body{height:100%;margin:0;background:var(--aa-paper)}
+  body{display:flex;align-items:center;justify-content:center}
+  .wrap{text-align:center}
+  img.logo{height:56px;margin-bottom:26px}
+  h1{font-size:22px;margin:0 0 8px}
+  p{color:var(--aa-gray);font-size:14px;margin:0 0 34px}
+  .links{display:flex;gap:16px;justify-content:center}
+  a.card{display:block;width:220px;background:#fff;border:1px solid var(--aa-line);border-radius:16px;
+    padding:26px 20px;text-decoration:none;color:var(--aa-ink);transition:border-color .15s}
+  a.card:hover{border-color:var(--aa-teal)}
+  a.card .ic{font-size:30px;margin-bottom:10px}
+  a.card strong{display:block;font-family:'Kanit',sans-serif;font-size:16px;margin-bottom:4px}
+  a.card span{font-size:12.5px;color:var(--aa-gray)}
+  .note{margin-top:30px;font-size:12px;color:var(--aa-gray-light);max-width:420px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="logo" src="shared/img/logo-aa.jpg" alt="Aeropuertos Argentina" />
+  <h1 class="aa-h1">Demo · Tótem de Asistencia</h1>
+  <p>Abrí las dos pestañas para ver el recorrido completo en simultáneo.</p>
+  <div class="links">
+    <a class="card" href="totem/index.html" target="_blank">
+      <div class="ic">🖥️</div><strong>Tótem</strong><span>Pantalla del usuario en el estacionamiento</span>
+    </a>
+    <a class="card" href="central/index.html" target="_blank">
+      <div class="ic">🎧</div><strong>Central de atención</strong><span>Cola, llamada, y métricas del operador</span>
+    </a>
+  </div>
+  <p class="note">Las dos pantallas se comunican en vivo entre sí (mismo navegador). Escalá un caso desde el tótem y va a aparecer en la cola de la central al instante.</p>
+</div>
+</body>
+</html>
