@@ -1,2 +1,7 @@
 .DS_Store
 Thumbs.db
+
+# Repo git anidado por accidente: es una copia de este mismo proyecto y apunta
+# al mismo remoto. Commitearlo genera un gitlink roto (sin .gitmodules) o
+# duplica el proyecto dentro de sí mismo. Se ignora hasta decidir cuál queda.
+zynkora-aeropuertos/

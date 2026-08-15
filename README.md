@@ -32,8 +32,15 @@ doble clic, no hace falta servidor.
 └── shared/
     ├── brand.css            # tokens de marca: color, tipografía, componentes
     ├── channel.js            # bus de eventos tótem↔central (ver abajo)
-    └── img/logo-aa.jpg
+    └── img/
+        ├── logo-aa.jpg       # original del cliente (fuente, no se usa en pantalla)
+        ├── logo-aa.png       # lockup con canal alfa — el que usan las páginas
+        └── logo-aa-mark.png  # solo el isotipo, con alfa
 ```
+
+Los PNG tienen canal alfa a propósito: las pantallas oscuras pintan el logo de
+blanco con `filter:brightness(0) invert(1)`, y ese filtro necesita
+transparencia. Sobre el JPEG original daba un rectángulo blanco sólido.
 
 ### La comunicación tótem↔central
 
