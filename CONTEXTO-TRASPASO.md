@@ -260,6 +260,152 @@ replantearla.
    presentación, pero es exactamente lo que la autocrítica dice que habría que
    revisar. Queda como la decisión pendiente.
 
+## v2 — el replanteo de composición que quedaba pendiente
+
+> Agregado el 16/08/2026. La v1 **no se tocó**: sigue viva en `totem/`,
+> `central/`, `index.html` y `shared/brand.css`, y se puede abrir en paralelo
+> para comparar. Todo lo nuevo vive en `v2/`.
+
+```
+v2/
+  index.html          landing v2 (enlaza al tótem v2 y a la central v1)
+  brand-v2.css        capa de diseño sobre shared/brand.css: tintas, motivos,
+                      sistema de movimiento, modo accesible
+  voice.js            motor de voz (port del tótem de Galicia)
+  totem/index.html    tótem v2 — las 7 pantallas
+```
+
+`v2/totem/index.html` enlaza `../../shared/brand.css` y **después**
+`../brand-v2.css`, así hereda las ocho `@font-face` en base64 sin duplicar
+~200 KB. Usa `../../shared/channel.js` sin cambios: **el tótem v2 habla con la
+central v1** por el mismo `BroadcastChannel('aa-demo')` y los mismos cuatro
+eventos. Verificado punta a punta — escalar un caso, aceptarlo desde la
+central, cerrarlo, y el pánico levantando la `panic-strip` roja.
+
+### Qué se replanteó y por qué
+
+Esta es la revisión que pedía la autocrítica de más arriba. El reposo pasó de
+**un color plano a sangre con todo flotando encima en posiciones absolutas** a
+**cuatro bandas en flujo**: chasis oscuro con logo, reloj y ubicación → aviso
+de pago sólido → panel de campaña a color → botonera. Es la gramática de la
+señalética de aeropuerto: marco fijo, contenido que rota adentro. De paso
+elimina por construcción la clase de bug que ya nos mordió una vez (el aviso
+pisándose con el logo agrandado): ya no hay dos elementos absolutos
+disputándose la misma franja de píxeles.
+
+| Pedido | Cómo se resolvió |
+|---|---|
+| Que el aviso de pago no esté camuflado | Verde institucional **sólido** con tinta `#1B3A0F`, forma de talón de boarding pass (muescas recortadas con `mask`, no pintadas), Kanit 17px y un barrido de luz cada 6.5s |
+| Que el botón de alerta no esté camuflado | Franja de 50px a **ancho completo** en el borde inferior, en el rojo oscuro de marca, con etiqueta de texto y baliza giratoria |
+| Identidad de aeropuerto | Vocabulario geométrico en `brand-v2.css`: split-flap, marcas y umbral de pista, barrido de radar, talón perforado, chevrons de wayfinding, trayectorias de vuelo |
+| Que no sea monocromático | Cada campaña es **duotono**: base `-deep` + banda diagonal de un segundo institucional + dos halos que derivan + grano. Los tres colores de marca conviven en cada pantalla en vez de turnarse |
+| Movimiento | Barrido con `clip-path` al cambiar de campaña, revelación escalonada palabra por palabra, barras de progreso que se llenan en los 5s, transición direccional entre pantallas, onda al presionar |
+| Accesibilidad | Bot de voz con subtítulos y orbe animado, más ARIA de base que la v1 no tenía |
+
+### Números que respaldan las decisiones
+
+- El aviso de la v1 (vidrio esmerilado al 13% de blanco) daba **1.26:1**
+  contra el fondo de campaña. Como forma, era invisible. El aviso verde de la
+  v2 da entre **4.21:1 y 5.06:1** según la campaña, y su texto interno
+  **6.73:1**.
+- La franja de alerta va en `--aa-panic-dark` (`#B23434`), no en el rojo claro:
+  blanco sobre ese fondo da **6.12:1** contra los 4.38:1 del `#D64545`. El
+  ajuste vino por pedido estético (el rojo claro pesaba demasiado), pero de
+  paso resolvió de raíz un problema de contraste que antes había que compensar
+  agrandando la etiqueta.
+- Verificado que las 7 pantallas entran en los 800px sin desbordes, también
+  con el modo accesible encendido (que agranda cuerpos y áreas táctiles).
+
+### Decisiones que conviene no deshacer sin pensarlo
+
+- **La alerta se dispara manteniéndola presionada 1.2s**, no con un toque.
+  Es el pulsador del guardia de garita, no una opción del usuario
+  (`README.md`), y hacerlo grande y rojo invita al roce accidental. El hold lo
+  deja inconfundible **y** deliberado. Si el cliente lo quiere a un toque, es
+  cambiar `HOLD_MS`.
+- **Los tres controles no entran en una fila.** Se probó y en 480px el botón
+  de alerta terminaba más ancho que el CTA principal: jerarquía al revés. Por
+  eso el usuario tiene su fila y la seguridad la suya, al borde inferior.
+- **Las locuciones van partidas en frases cortas** y encadenadas por el
+  `onEnd` de cada una. No es prolijidad: cada frase es un subtítulo, y una
+  frase larga ocupaba cuatro renglones que tapaban la botonera.
+- **El subtítulo se ancla a 188px del piso en el reposo** (el borde inferior
+  del panel de campañas) y a 0 en el resto. Así nunca tapa ni el CTA ni la
+  franja de alerta.
+- **Nada de ilustraciones dibujadas a mano.** Los motivos son geométricos y
+  sistemáticos, por el antecedente del "parece un pájaro" de la ronda 2.
+- **El reloj del header es hora real.** Se descartó poner un tablero de vuelos
+  porque serían datos inventados; la identidad se construye con un dato
+  genuino.
+- **El chasis se tiñe con la campaña activa** (`--chassis`, un tinte muy oscuro
+  del tono de cada campaña, derivado bajando luminosidad en HSL igual que los
+  tokens `-deep`). El marco fijo azul nocturno hacía un corte demasiado duro
+  contra el panel de color: se leían como dos pantallas distintas. Por eso
+  `.rp-head`, `.rp-bar` y `.rp-credit` **no llevan fondo propio** — si alguien
+  les vuelve a poner uno, el efecto se rompe.
+- **El indicador `Nivel 2 · Salida E2` va al centro superior**, colgado del
+  `.frame` y no del reposo, así se ve en todas las pantallas. Reemplazó a la
+  leyenda "DEMO · TÓTEM E2", que no conviene mostrarle al cliente.
+
+### Correcciones tras la primera prueba en pantalla
+
+Tres bugs reportados por el usuario resultaron ser **el mismo bug**, y vale
+tenerlo presente porque es una trampa fácil de repetir:
+
+> El subtítulo del bot se ocultaba con `transform:translateY(105%)`. Eso lo
+> saca del marco **solo si está anclado a `bottom:0`**. En el reposo está
+> anclado más arriba (apoyado en el borde del panel de campañas), así que su
+> posición "escondida" caía adentro del marco, justo encima de la botonera. Y
+> como no tenía `pointer-events:none`, además de taparla **se comía los toques**.
+
+Síntomas que producía: no se veía "Necesito ayuda" al activar la voz; el tótem
+parecía volver sin botones después de cerrar una atención; y la quinta causa
+("Otra situación") no llegaba nunca a la central, porque mientras el bot leía
+las cinco opciones el subtítulo la tapaba e interceptaba el toque.
+
+Cómo quedó resuelto:
+
+- `.caption` lleva **`pointer-events:none` siempre**. Es informativa; no debe
+  interceptar un toque en ningún estado.
+- Se oculta con **`opacity` + `visibility`**, no empujándola fuera del marco.
+  El desplazamiento de 12px quedó como gesto, no como mecanismo.
+- El offset en el reposo **se mide** (`offsetPanel()`), no se escribe a mano.
+  El valor fijo de 188px se desalineó apenas cambió el alto del header al
+  mover el indicador de nivel — exactamente el mismo tipo de acople frágil que
+  ya había causado el pisado logo/aviso en la v1.
+
+Otros dos arreglos de la misma ronda:
+
+- **La transición de campaña dejaba ver una columna de color plano** y cortaba
+  el título al medio: el barrido `clip-path` corría 0.78s mientras el texto ya
+  estaba entrando, y la campaña saliente pasaba a `opacity:0` de inmediato, así
+  que detrás del barrido asomaba el fondo del panel. Ahora la saliente conserva
+  una clase `prev` durante el barrido (queda visible en `z-index:1`), el barrido
+  bajó a 0.55s y el texto arranca recién cuando terminó.
+- **`body.a11y .alert-btn` le ganaba por especificidad a `.alert-btn.strip`** y
+  le devolvía a la franja el alto que se le quería bajar. La regla se sacó del
+  bloque de accesibilidad y el alto lo fija la propia variante `strip`.
+
+### El port del motor de voz
+
+`v2/voice.js` viene de `zynkora-galicia/totem/voice-engine.js`. Diferencias:
+
+- Se descartaron `listen()` y `matchFaq()`: sin micrófono. El mic exige
+  contexto seguro (HTTPS o localhost) y rompería el "se abre con doble clic".
+- **Se corrigió un bug del original**: `getVoices()` es asíncrono en Chrome y
+  el original lo llamaba de forma sincrónica, así que la primera locución se
+  quedaba sin voz en español. El port cachea las voces y escucha
+  `onvoiceschanged`.
+- El motor arranca **apagado**. El toque en el botón "VOZ" es el gesto de
+  usuario que los navegadores exigen antes de dejar sonar la síntesis.
+- Los subtítulos se emiten **siempre**, incluso sin `speechSynthesis`
+  disponible: en un garage con eco son ellos los que garantizan la comprensión.
+
+### Pendiente
+
+El **logo de Comahue** sigue sin llegar. En la v2 aparece como texto limpio al
+pie del reposo, igual que en la v1.
+
 ## Nota de repositorio
 
 `zynkora-aeropuertos/` está commiteado como **gitlink** (modo `160000`), o sea

@@ -1,0 +1,374 @@
+/* brand-v2.css — capa de diseño de la versión 2.
+   Se carga DESPUÉS de shared/brand.css y no lo modifica: hereda de ahí los
+   tres institucionales, los tokens -deep medidos por contraste y las ocho
+   @font-face en base64 (Kanit + Open Sans). Acá solo se suma lo que la v2
+   necesita y la v1 no tenía: tintas, sistema de movimiento, motivos de
+   aeropuerto y modo accesible.
+
+   Criterio de composición: esto es SEÑALÉTICA DIGITAL, no una landing. Se
+   mira parado, de pasada, a veces desde el auto, con luz artificial de
+   garage. De ahí el contraste alto, el foco único por pantalla y los
+   cuerpos tipográficos grandes. */
+
+:root{
+  /* ── Tintas ──────────────────────────────────────────────────────────
+     El manual de marca define tintas de cada institucional (60 / 75 / 85%),
+     así que aclarar un color de marca es un movimiento permitido, no una
+     licencia nuestra. Son los mismos hex mezclados con blanco. */
+  --aa-teal-t85:#26B1C3;
+  --aa-teal-t60:#66C8D4;
+  --aa-teal-t30:#B3E3EA;
+  --aa-green-t60:#BFE0AE;
+  --aa-green-t30:#DFEFD6;
+  --aa-blue-t60:#8BA9D4;
+
+  /* Tinta oscura sobre verde institucional: el mismo par que ya usa
+     .aa-btn-green en shared/brand.css. 8.9:1 sobre #94CC78. */
+  --aa-green-ink:#1B3A0F;
+  /* Superficie más profunda que --aa-ink, para el chasis y los subtítulos. */
+  --aa-night:#0B1119;
+
+  /* ── Movimiento ──────────────────────────────────────────────────────
+     Una sola escala de duración y dos curvas, para que todo el tótem se
+     mueva con el mismo criterio en vez de con valores sueltos por regla. */
+  --dur-fast:.16s;
+  --dur:.34s;
+  --dur-slow:.9s;
+  --ease-out:cubic-bezier(.22,.9,.28,1);
+  --ease-inout:cubic-bezier(.65,0,.35,1);
+
+  --radius-xl:20px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MOTIVOS DE AEROPUERTO
+   Vocabulario geométrico reusable. Todo es CSS o SVG inline: ni una foto,
+   ni una ilustración dibujada a mano — ese camino ya se probó dos veces en
+   este proyecto y falló (ver la autocrítica en CONTEXTO-TRASPASO.md).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Marcas de pista: la línea de eje discontinua de una pista de aterrizaje.
+   Hereda currentColor, así sirve sobre claro y sobre oscuro. */
+.mf-runway{
+  height:6px;
+  background:repeating-linear-gradient(90deg,currentColor 0 30px,transparent 30px 52px);
+  opacity:.42;
+  border-radius:3px;
+}
+/* ── Umbral de pista: las "teclas de piano" del comienzo de la pista. */
+.mf-threshold{display:flex;gap:5px;align-items:stretch;height:14px}
+.mf-threshold i{width:7px;background:currentColor;border-radius:2px;opacity:.55}
+.mf-threshold i:nth-child(2){opacity:.4}
+.mf-threshold i:nth-child(3){opacity:.28}
+.mf-threshold i:nth-child(4){opacity:.18}
+
+/* ── Barrido de radar: reemplaza al spinner genérico en la pantalla de
+   escalado. Tres anillos concéntricos + un sweep que gira, que es
+   literalmente lo que hace un radar de aproximación. */
+.mf-radar{
+  width:148px;height:148px;border-radius:50%;position:relative;flex:0 0 auto;
+  background:
+    radial-gradient(circle,transparent 0 31%,var(--aa-teal-t30) 31% 32%,transparent 32%),
+    radial-gradient(circle,transparent 0 55%,var(--aa-teal-t30) 55% 56%,transparent 56%),
+    radial-gradient(circle,transparent 0 79%,var(--aa-teal-t30) 79% 80%,transparent 80%);
+}
+.mf-radar::before{
+  content:'';position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,
+    rgba(0,163,184,0) 0deg,rgba(0,163,184,0) 250deg,
+    rgba(0,163,184,.30) 330deg,rgba(0,163,184,.62) 358deg,rgba(0,163,184,0) 360deg);
+  animation:radar-sweep 2.4s linear infinite;
+}
+.mf-radar::after{
+  content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;
+  border-radius:50%;background:var(--aa-teal);
+  box-shadow:0 0 0 6px rgba(0,163,184,.18);
+}
+@keyframes radar-sweep{to{transform:rotate(360deg)}}
+
+/* ── Talón perforado (boarding pass). Las muescas se recortan con mask, no
+   se pintan del color del fondo: así el elemento funciona sobre cualquier
+   superficie sin tener que conocerla. */
+.mf-stub{
+  --notch:13px;
+  position:relative;
+  -webkit-mask-image:
+    radial-gradient(circle var(--notch) at 0 50%,transparent 97%,#000 100%),
+    radial-gradient(circle var(--notch) at 100% 50%,transparent 97%,#000 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:
+    radial-gradient(circle var(--notch) at 0 50%,transparent 97%,#000 100%),
+    radial-gradient(circle var(--notch) at 100% 50%,transparent 97%,#000 100%);
+  mask-composite:intersect;
+}
+/* Línea de perforación: el troquelado por donde se corta el talón. */
+.mf-perf{
+  width:0;border-left:2px dashed currentColor;opacity:.32;align-self:stretch;
+  margin:7px 0;flex:0 0 auto;
+}
+
+/* ── Chevrons de wayfinding: el lenguaje de flecha de la señalética de
+   aeropuerto. Se desplaza al presionar el control que lo contiene. */
+.mf-chev{display:flex;gap:2px;align-items:center;flex:0 0 auto;transition:transform var(--dur) var(--ease-out)}
+.mf-chev i{
+  width:7px;height:7px;border-right:2.5px solid currentColor;border-top:2.5px solid currentColor;
+  transform:rotate(45deg);
+}
+.mf-chev i:nth-child(2){opacity:.55}
+.mf-chev i:nth-child(3){opacity:.25}
+
+/* ── Grano: rompe el aspecto de "degradado plano generado". feTurbulence
+   embebido como data URI — sin archivos y sin pedidos de red. */
+.mf-grain{
+  position:absolute;inset:0;pointer-events:none;z-index:1;
+  opacity:.06;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Tablero split-flap: las celdas que giran de un tablero de salidas.
+   Se usa para el reloj real del header y para el eyebrow de cada campaña.
+   Nunca para datos de vuelo inventados. */
+.flap{
+  display:inline-block;position:relative;
+  background:#0E141C;color:#fff;border-radius:3px;
+  font-family:var(--font-display);font-weight:600;
+  padding:3px 5px;min-width:1ch;text-align:center;line-height:1.1;
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.09),0 1px 2px rgba(0,0,0,.35);
+  transform-origin:center center;
+}
+/* La ranura horizontal por la que se parte la ficha. */
+.flap::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.6)}
+.flap.flip{animation:flap-in .42s var(--ease-out) both}
+@keyframes flap-in{
+  0%{transform:perspective(320px) rotateX(-88deg);opacity:.25}
+  62%{transform:perspective(320px) rotateX(10deg);opacity:1}
+  100%{transform:perspective(320px) rotateX(0)}
+}
+/* Variante clara, para el eyebrow sobre los fondos de campaña. */
+.flap-light{background:rgba(255,255,255,.14);box-shadow:inset 0 -1px 0 rgba(255,255,255,.16)}
+.flap-light::after{background:rgba(0,0,0,.28)}
+
+/* ── Trayectorias de vuelo: arcos punteados de fondo con un avión que los
+   recorre. Deliberadamente muy tenue — es textura, no contenido. */
+.mf-paths{position:absolute;inset:0;pointer-events:none;opacity:.16;z-index:0}
+.mf-paths path{fill:none;stroke:#fff;stroke-width:1.4;stroke-dasharray:5 9;stroke-linecap:round}
+
+/* ── Brillo que barre: llama la atención sobre un elemento sin parpadeo. */
+.sheen{position:relative;overflow:hidden}
+.sheen::before{
+  content:'';position:absolute;top:-30%;bottom:-30%;width:55%;left:0;z-index:2;
+  background:linear-gradient(104deg,transparent,rgba(255,255,255,.5),transparent);
+  transform:translateX(-180%);
+  animation:sheen-run 6.5s var(--ease-inout) infinite;
+  pointer-events:none;
+}
+@keyframes sheen-run{0%,72%{transform:translateX(-180%)}100%{transform:translateX(320%)}}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   COMPONENTES DE SEÑALÉTICA
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Aviso de pago ───────────────────────────────────────────────────────
+   El pedido explícito fue que dejara de estar camuflado. En la v1 era una
+   banda de vidrio esmerilado al 13% de blanco sobre el fondo de campaña:
+   se leía como decoración. Acá es verde institucional SÓLIDO con tinta
+   oscura, ancho completo y con forma de talón de ticket — que además dice
+   de qué se trata antes de leer la frase. */
+.notice{
+  display:flex;align-items:center;gap:14px;
+  background:var(--aa-green);color:var(--aa-green-ink);
+  padding:13px 20px;border-radius:16px;
+  box-shadow:0 10px 26px rgba(0,0,0,.28);
+}
+.notice-ic{
+  flex:0 0 auto;width:34px;height:34px;border-radius:50%;
+  background:var(--aa-green-ink);color:var(--aa-green);
+  display:flex;align-items:center;justify-content:center;
+}
+.notice-ic svg{width:20px;height:20px}
+.notice-txt{flex:1;min-width:0}
+.notice-txt strong{
+  display:block;font-family:var(--font-display);font-weight:600;
+  font-size:17px;line-height:1.22;letter-spacing:-.012em;
+}
+.notice-txt span{display:block;font-size:12.5px;font-weight:600;opacity:.72;margin-top:2px}
+
+/* ── Botón de alerta de seguridad ────────────────────────────────────────
+   También pasa de vidrio esmerilado a rojo sólido con etiqueta de texto.
+   Es para el guardia de la garita, no para el usuario (README.md), así que
+   se dispara manteniéndolo presionado: inconfundible a la vista pero no
+   accidental al tacto. El anillo que se completa es el feedback del hold. */
+.alert-btn{
+  position:relative;flex:0 0 auto;
+  display:inline-flex;align-items:center;gap:11px;
+  background:var(--aa-panic);color:#fff;border:none;
+  padding:0 20px 0 15px;height:66px;border-radius:16px;cursor:pointer;
+  font-family:var(--font-display);font-weight:600;font-size:14.5px;line-height:1.12;
+  text-align:left;letter-spacing:-.01em;
+  box-shadow:0 10px 26px rgba(214,69,69,.42);
+  transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out);
+  overflow:hidden;
+}
+.alert-btn:hover{background:var(--aa-panic-dark)}
+.alert-btn.holding{transform:scale(.975);box-shadow:0 4px 14px rgba(214,69,69,.5)}
+/* Baliza giratoria detrás del ícono: el mismo gesto que el sweep del radar. */
+.alert-beacon{
+  position:relative;flex:0 0 auto;width:38px;height:38px;border-radius:50%;
+  background:rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;
+}
+.alert-beacon::before{
+  content:'';position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,0) 250deg,
+    rgba(255,255,255,.55) 350deg,rgba(255,255,255,0) 360deg);
+  animation:radar-sweep 1.9s linear infinite;
+}
+.alert-beacon svg{width:21px;height:21px;position:relative;z-index:1}
+/* Relleno de progreso del mantener-presionado: barre el botón de izquierda a
+   derecha mientras se sostiene y vuelve a cero si se suelta antes. */
+.alert-fill{
+  position:absolute;inset:0;z-index:0;background:rgba(0,0,0,.3);
+  transform-origin:left center;transform:scaleX(0);
+  transition:transform var(--dur-fast) var(--ease-out);
+}
+.alert-btn.holding .alert-fill{transform:scaleX(1);transition:transform var(--hold-ms,1200ms) linear}
+.alert-beacon,.alert-label{position:relative;z-index:1}
+.alert-hint{
+  display:block;font-family:var(--font-body);font-weight:600;font-size:10.5px;
+  opacity:.78;letter-spacing:.02em;margin-top:3px;
+}
+
+/* ── Llamado a la acción principal ───────────────────────────────────────*/
+.cta{
+  flex:1;min-width:0;display:inline-flex;align-items:center;gap:13px;
+  background:#fff;color:var(--aa-ink);border:none;
+  height:66px;padding:0 20px;border-radius:16px;cursor:pointer;
+  font-family:var(--font-display);font-weight:600;font-size:19px;letter-spacing:-.015em;
+  box-shadow:0 12px 30px rgba(0,0,0,.3);
+  transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out);
+}
+.cta:active{transform:scale(.98)}
+.cta:hover .mf-chev{transform:translateX(4px)}
+.cta .mf-chev{margin-left:auto;color:var(--aa-teal-dark)}
+.cta-ic{
+  flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--aa-teal);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+}
+.cta-ic svg{width:22px;height:22px}
+
+/* ── Botón de accesibilidad ──────────────────────────────────────────────*/
+.a11y-btn{
+  flex:0 0 auto;width:66px;height:66px;border-radius:16px;cursor:pointer;
+  border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);
+  color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-family:var(--font-body);font-weight:700;font-size:9px;letter-spacing:.04em;
+  transition:background var(--dur-fast),border-color var(--dur-fast),transform var(--dur-fast);
+}
+.a11y-btn svg{width:24px;height:24px}
+.a11y-btn:hover{background:rgba(255,255,255,.22)}
+.a11y-btn[aria-pressed="true"]{background:var(--aa-teal);border-color:var(--aa-teal-t60);color:#fff}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BOT DE VOZ
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Orbe: anillos concéntricos que pulsan mientras habla. Reusa el gesto del
+   radar y de la baliza, así que pertenece al mismo sistema visual en vez de
+   ser un personaje pegado encima. Sin caras, sin avatares de stock. */
+.orb{position:relative;width:74px;height:74px;flex:0 0 auto}
+.orb i{
+  position:absolute;inset:0;border-radius:50%;
+  border:2px solid var(--aa-teal);opacity:0;
+  animation:orb-ring 2.8s var(--ease-out) infinite;
+}
+.orb i:nth-child(2){animation-delay:.55s}
+.orb i:nth-child(3){animation-delay:1.1s}
+.orb b{
+  position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;
+  border-radius:50%;background:linear-gradient(145deg,var(--aa-teal),var(--aa-green));
+  box-shadow:0 0 22px rgba(0,163,184,.55);
+  transition:transform var(--dur) var(--ease-out);
+}
+.orb.speaking i{animation-duration:1.25s}
+.orb.speaking b{animation:orb-core 1.25s var(--ease-inout) infinite}
+@keyframes orb-ring{
+  0%{transform:scale(.42);opacity:0}
+  22%{opacity:.75}
+  100%{transform:scale(1);opacity:0}
+}
+@keyframes orb-core{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
+
+/* Subtítulos: el estacionamiento tiene ruido de motores y eco. El subtítulo
+   es lo que salva la comprensión, y además funciona aunque el navegador no
+   tenga síntesis de voz disponible. */
+.caption{
+  position:absolute;left:0;right:0;bottom:0;z-index:40;
+  display:flex;align-items:center;gap:15px;
+  background:var(--aa-night);color:#fff;
+  border-top:3px solid var(--aa-teal);
+  padding:15px 22px 17px;
+  font-family:var(--font-body);font-size:17px;font-weight:600;line-height:1.34;
+  /* Nunca intercepta un toque: es un elemento informativo. Sin esto, la
+     franja se come los clicks de lo que tenga debajo aunque esté oculta. */
+  pointer-events:none;
+  /* Se oculta con opacity + visibility, NO empujándola fuera del marco con un
+     translate. El translate solo la sacaba de la pantalla si estaba anclada a
+     bottom:0; anclada más arriba, la posición "escondida" caía justo encima de
+     la botonera. El desplazamiento queda como gesto, no como mecanismo. */
+  opacity:0;visibility:hidden;transform:translateY(12px);
+  transition:opacity var(--dur) var(--ease-out),
+             transform var(--dur) var(--ease-out),
+             visibility 0s linear var(--dur);
+}
+.caption.on{
+  opacity:1;visibility:visible;transform:none;
+  transition:opacity var(--dur) var(--ease-out),
+             transform var(--dur) var(--ease-out),
+             visibility 0s linear 0s;
+}
+.caption-txt{flex:1;min-width:0}
+/* El orbe chico vive dentro del subtítulo: quien habla y lo que dice quedan
+   en el mismo lugar de la pantalla. */
+.orb-mini{width:50px;height:50px}
+.orb-mini b{width:26px;height:26px;margin:-13px 0 0 -13px}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   FOCO Y MODO ACCESIBLE
+   La v1 no tenía un solo :focus-visible ni un solo aria-*. Esto es la base
+   mínima, activa siempre; el modo accesible sube desde acá.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--aa-teal);outline-offset:3px;border-radius:6px;
+}
+
+/* Modo accesible: más cuerpo tipográfico, más borde, más área táctil.
+   Mismo criterio que .screen.a11y del tótem de Galicia. */
+body.a11y .notice-txt strong{font-size:19px}
+body.a11y .cta{font-size:21px;height:74px}
+/* El alto de la franja de alerta lo fija su propia variante `.strip` en el
+   tótem. Una regla acá que la agrande le gana por especificidad y le devuelve
+   el peso visual que se le quiso bajar, así que queda deliberadamente fuera. */
+body.a11y .a11y-btn{height:74px;width:74px}
+body.a11y .causa-btn{border-width:2.5px;padding:20px 18px}
+body.a11y .causa-txt strong{font-size:18px}
+body.a11y .causa-txt span{font-size:14px}
+body.a11y .bubble{font-size:17px}
+body.a11y .caption{font-size:19px}
+/* Con el modo activo el foco tiene que ser imposible de perder. */
+body.a11y button:focus-visible{outline-width:4px}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MOVIMIENTO REDUCIDO
+   Nada de esto existía en la v1. Con la preferencia activa el tótem sigue
+   siendo completamente usable: se apagan derivas, barridos y trayectorias,
+   y las transiciones quedan en un fade corto.
+   ═══════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.14s !important;
+  }
+  .sheen::before,.mf-paths,.mf-grain{display:none}
+  .orb i{opacity:.5;transform:scale(1)}
+}
