@@ -2,39 +2,101 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Demo · Tótem de Asistencia · Aeropuertos Argentina</title>
 <link rel="stylesheet" href="shared/brand.css" />
+<link rel="stylesheet" href="shared/ui.css" />
 <style>
-  html,body{height:100%;margin:0;background:var(--aa-paper)}
-  body{display:flex;align-items:center;justify-content:center}
-  .wrap{text-align:center}
-  img.logo{height:56px;margin-bottom:26px}
-  h1{font-size:22px;margin:0 0 8px}
-  p{color:var(--aa-gray);font-size:14px;margin:0 0 34px}
-  .links{display:flex;gap:16px;justify-content:center}
-  a.card{display:block;width:220px;background:#fff;border:1px solid var(--aa-line);border-radius:16px;
-    padding:26px 20px;text-decoration:none;color:var(--aa-ink);transition:border-color .15s}
-  a.card:hover{border-color:var(--aa-teal)}
-  a.card .ic{font-size:30px;margin-bottom:10px}
-  a.card strong{display:block;font-family:'Kanit',sans-serif;font-size:16px;margin-bottom:4px}
-  a.card span{font-size:12.5px;color:var(--aa-gray)}
-  .note{margin-top:30px;font-size:12px;color:var(--aa-gray-light);max-width:420px}
+  html,body{height:100%;margin:0;background:var(--aa-night);color:#fff}
+  body{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+
+  .bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:
+      radial-gradient(52% 44% at 14% 6%,rgba(0,163,184,.42) 0%,transparent 62%),
+      radial-gradient(48% 42% at 90% 92%,rgba(148,204,120,.26) 0%,transparent 64%),
+      var(--aa-night)}
+  .bg .drift{position:absolute;inset:-14%;
+    background:linear-gradient(108deg,transparent 34%,var(--aa-teal) 34%,var(--aa-teal) 55%,transparent 55%);
+    opacity:.07;animation:mesh-drift 26s var(--ease-inout) infinite alternate}
+  @keyframes mesh-drift{from{transform:translate3d(0,0,0) scale(1)}
+    to{transform:translate3d(4%,-3%,0) scale(1.1)}}
+  .bg .mf-paths{opacity:.13}
+
+  .wrap{position:relative;z-index:2;text-align:center;max-width:640px;width:100%}
+  img.logo{height:56px;margin-bottom:22px;filter:brightness(0) invert(1)}
+  .tag{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-body);font-weight:700;
+    font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--aa-teal-t60);
+    margin-bottom:14px}
+  .tag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--aa-green);
+    box-shadow:0 0 0 3px rgba(148,204,120,.22)}
+  h1{font-family:var(--font-display);font-weight:700;font-size:38px;line-height:1.05;
+    letter-spacing:-.028em;margin:0 0 12px}
+  .lead{color:rgba(255,255,255,.7);font-size:16px;line-height:1.5;margin:0 auto 12px;max-width:430px}
+  .rule{color:var(--aa-teal);width:160px;margin:0 auto 30px}
+
+  .links{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+  a.card{display:flex;flex-direction:column;align-items:flex-start;gap:0;width:250px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);
+    border-left:4px solid var(--card-tint);border-radius:18px;
+    padding:22px 20px;text-decoration:none;color:#fff;text-align:left;
+    transition:background var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out),
+      transform var(--dur) var(--ease-out)}
+  a.card:hover{background:rgba(255,255,255,.12);border-color:var(--card-tint);transform:translateY(-3px)}
+  a.card:hover .mf-chev{transform:translateX(5px)}
+  a.card .ic{width:46px;height:46px;border-radius:14px;background:var(--card-tint);color:#fff;
+    display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+  a.card .ic svg{width:25px;height:25px}
+  a.card strong{font-family:var(--font-display);font-size:18px;font-weight:600;margin-bottom:5px}
+  a.card span.d{font-size:13px;color:rgba(255,255,255,.62);line-height:1.4}
+  a.card .foot{display:flex;align-items:center;gap:9px;margin-top:16px;
+    font-family:var(--font-body);font-weight:700;font-size:11.5px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--card-tint)}
+
+  .note{margin:32px auto 0;font-size:13px;color:rgba(255,255,255,.5);max-width:460px;line-height:1.55}
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true">
+  <div class="drift"></div>
+  <svg class="mf-paths" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+    <path id="lp" d="M-60 640 C 250 590, 470 400, 690 250 S 1050 40, 1280 -10" />
+    <path d="M-60 420 C 200 400, 430 300, 660 150 S 1080 -40, 1280 -110" />
+    <path d="M-60 720 C 300 680, 570 560, 830 420 S 1150 300, 1280 270" />
+    <path d="M0 -8 L6 7 L0 3 L-6 7 Z" fill="#fff" stroke="none" opacity=".9">
+      <animateMotion dur="19s" repeatCount="indefinite" rotate="auto"><mpath href="#lp" /></animateMotion>
+    </path>
+  </svg>
+  <div class="mf-grain"></div>
+</div>
+
 <div class="wrap">
   <img class="logo" src="shared/img/logo-aa.png" alt="Aeropuertos Argentina" />
-  <h1 class="aa-h1">Demo · Tótem de Asistencia</h1>
-  <p>Abrí las dos pestañas para ver el recorrido completo en simultáneo.</p>
+  <div class="tag">Salidas de estacionamiento</div>
+  <h1>Tótem de Asistencia</h1>
+  <p class="lead">Abrí las dos pantallas para ver el recorrido completo en simultáneo.</p>
+  <div class="rule mf-runway" aria-hidden="true"></div>
+
   <div class="links">
-    <a class="card" href="totem/index.html" target="_blank">
-      <div class="ic">🖥️</div><strong>Tótem</strong><span>Pantalla del usuario en el estacionamiento</span>
+    <a class="card" style="--card-tint:var(--aa-teal)" href="totem/index.html" target="_blank" rel="noopener">
+      <span class="ic">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.5h16A1.5 1.5 0 0 1 21.5 5v10A1.5 1.5 0 0 1 20 16.5h-6.6v2.1h3.1a1 1 0 1 1 0 2H7.5a1 1 0 1 1 0-2h3.1v-2.1H4A1.5 1.5 0 0 1 2.5 15V5A1.5 1.5 0 0 1 4 3.5Zm1.4 2.9v7.2h13.2V6.4Z"/></svg>
+      </span>
+      <strong>Tótem</strong>
+      <span class="d">La pantalla que ve el usuario en la barrera del estacionamiento.</span>
+      <span class="foot">Abrir <span class="mf-chev"><i></i><i></i><i></i></span></span>
     </a>
-    <a class="card" href="central/index.html" target="_blank">
-      <div class="ic">🎧</div><strong>Central de atención</strong><span>Cola, llamada, y métricas del operador</span>
+
+    <a class="card" style="--card-tint:var(--aa-green-dark)" href="central/index.html" target="_blank" rel="noopener">
+      <span class="ic">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6a8.6 8.6 0 0 0-8.6 8.6v4.4a3 3 0 0 0 3 3H8a1 1 0 0 0 1-1v-5.3a1 1 0 0 0-1-1H5.6v-.1a6.4 6.4 0 0 1 12.8 0v.1H16a1 1 0 0 0-1 1v5.3a1 1 0 0 0 1 1h1.9a6.5 6.5 0 0 1-3.5 1.9 1.05 1.05 0 0 0 .3 2.08 8.6 8.6 0 0 0 5.9-4.44 3 3 0 0 0 .8-2.04v-4.9A8.6 8.6 0 0 0 12 2.6Z"/></svg>
+      </span>
+      <strong>Central de atención</strong>
+      <span class="d">Cola, llamada y métricas del operador.</span>
+      <span class="foot">Abrir <span class="mf-chev"><i></i><i></i><i></i></span></span>
     </a>
   </div>
-  <p class="note">Las dos pantallas se comunican en vivo entre sí (mismo navegador). Escalá un caso desde el tótem y va a aparecer en la cola de la central al instante.</p>
+
+  <p class="note">Las dos pantallas se comunican en vivo entre sí, en el mismo navegador. Escalá un caso desde el tótem y aparece en la cola de la central al instante.</p>
 </div>
 </body>
 </html>

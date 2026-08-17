@@ -1,9 +1,10 @@
-/* brand-v2.css — capa de diseño de la versión 2.
-   Se carga DESPUÉS de shared/brand.css y no lo modifica: hereda de ahí los
-   tres institucionales, los tokens -deep medidos por contraste y las ocho
-   @font-face en base64 (Kanit + Open Sans). Acá solo se suma lo que la v2
-   necesita y la v1 no tenía: tintas, sistema de movimiento, motivos de
-   aeropuerto y modo accesible.
+/* ui.css — sistema de interfaz del tótem.
+   Se carga DESPUÉS de brand.css y no lo modifica: de ahí hereda los tres
+   institucionales, los tokens -deep medidos por contraste y las ocho
+   @font-face en base64 (Kanit + Open Sans). El corte entre los dos archivos
+   es deliberado: brand.css es la capa de MARCA (y carga ~200 KB de fuentes
+   embebidas que casi nunca hay que abrir), esto es la capa de PRODUCTO —
+   tintas, motivos de aeropuerto, componentes, movimiento y modo accesible.
 
    Criterio de composición: esto es SEÑALÉTICA DIGITAL, no una landing. Se
    mira parado, de pasada, a veces desde el auto, con luz artificial de

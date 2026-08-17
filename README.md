@@ -19,6 +19,9 @@ el usuario queda trabado sin saber qué hacer. Este tótem:
 4. Tiene un botón de pánico dedicado para el guardia de la garita.
 5. La pantalla de reposo también funciona como canal publicitario /
    institucional, con campañas rotando.
+6. Tiene un bot de voz opcional (botón **VOZ**) que lee cada pantalla en voz
+   alta y muestra subtítulos en alto contraste, para quien no puede leer la
+   pantalla o está en un nivel con mucho ruido.
 
 ## Cómo está armado
 
@@ -30,13 +33,20 @@ doble clic, no hace falta servidor.
 ├── totem/index.html        # pantalla del tótem (reposo, causas, IA, llamada)
 ├── central/index.html      # cola de atención + métricas (una sola SPA)
 └── shared/
-    ├── brand.css            # tokens de marca: color, tipografía, componentes
-    ├── channel.js            # bus de eventos tótem↔central (ver abajo)
+    ├── brand.css            # capa de MARCA: institucionales, tipografía embebida
+    ├── ui.css               # capa de PRODUCTO: motivos, componentes, movimiento, a11y
+    ├── channel.js           # bus de eventos tótem↔central (ver abajo)
+    ├── voice.js             # motor de voz del bot (síntesis nativa + subtítulos)
     └── img/
         ├── logo-aa.jpg       # original del cliente (fuente, no se usa en pantalla)
         ├── logo-aa.png       # lockup con canal alfa — el que usan las páginas
         └── logo-aa-mark.png  # solo el isotipo, con alfa
 ```
+
+Los dos CSS se cargan siempre juntos y **en ese orden**: `ui.css` da por
+sentados los tokens de `brand.css`. El corte es a propósito — `brand.css` lleva
+~200 KB de fuentes en base64 que casi nunca hay que abrir, y todo lo que se
+toca a diario vive en `ui.css`.
 
 Los PNG tienen canal alfa a propósito: las pantallas oscuras pintan el logo de
 blanco con `filter:brightness(0) invert(1)`, y ese filtro necesita

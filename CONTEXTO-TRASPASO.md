@@ -25,11 +25,14 @@ está resuelta y verificada, lo que se está ajustando es la piel visual.
 ## Arquitectura (esto no cambió, no hace falta tocarlo)
 
 ```
+index.html           → landing para navegar a las dos piezas
 totem/index.html     → pantalla del tótem: reposo, causas, IA, escalado, llamada, ok, pánico
 central/index.html   → SPA del operador: cola + atención + métricas (una sola página, sin recargar)
 shared/
-  brand.css            → tokens de marca + fuentes auto-hosteadas (base64)
+  brand.css            → capa de MARCA: institucionales + fuentes auto-hosteadas (base64)
+  ui.css               → capa de PRODUCTO: motivos de aeropuerto, componentes, movimiento, a11y
   channel.js           → bus de eventos tótem↔central vía BroadcastChannel (mock de MQTT)
+  voice.js             → motor de voz del bot: síntesis nativa + subtítulos
   img/
     logo-aa.jpg          → original del cliente (JPEG, fondo blanco). Fuente, ya no se usa en pantalla
     logo-aa.png          → lockup completo con canal alfa ← el que usan todas las pantallas
@@ -260,27 +263,25 @@ replantearla.
    presentación, pero es exactamente lo que la autocrítica dice que habría que
    revisar. Queda como la decisión pendiente.
 
-## v2 — el replanteo de composición que quedaba pendiente
+## El replanteo de composición que quedaba pendiente
 
-> Agregado el 16/08/2026. La v1 **no se tocó**: sigue viva en `totem/`,
-> `central/`, `index.html` y `shared/brand.css`, y se puede abrir en paralelo
-> para comparar. Todo lo nuevo vive en `v2/`.
+> 16/08/2026. Todo lo que sigue describe **la única versión que hay hoy en el
+> repo**. Se construyó primero en paralelo, en una carpeta `v2/`, y una vez
+> aprobada reemplazó a la anterior: el landing y el tótem se sobrescribieron,
+> `brand-v2.css` pasó a ser `shared/ui.css` y `voice.js` a `shared/voice.js`.
+> **La versión anterior sigue recuperable en el historial de git**, en el
+> commit `69c313e` y anteriores, si alguna vez hace falta comparar.
 
-```
-v2/
-  index.html          landing v2 (enlaza al tótem v2 y a la central v1)
-  brand-v2.css        capa de diseño sobre shared/brand.css: tintas, motivos,
-                      sistema de movimiento, modo accesible
-  voice.js            motor de voz (port del tótem de Galicia)
-  totem/index.html    tótem v2 — las 7 pantallas
-```
+`totem/index.html` enlaza `../shared/brand.css` y **después** `../shared/ui.css`
+— en ese orden, porque `ui.css` da por sentados los tokens de `brand.css`. Así
+hereda las ocho `@font-face` en base64 sin duplicar ~200 KB.
 
-`v2/totem/index.html` enlaza `../../shared/brand.css` y **después**
-`../brand-v2.css`, así hereda las ocho `@font-face` en base64 sin duplicar
-~200 KB. Usa `../../shared/channel.js` sin cambios: **el tótem v2 habla con la
-central v1** por el mismo `BroadcastChannel('aa-demo')` y los mismos cuatro
-eventos. Verificado punta a punta — escalar un caso, aceptarlo desde la
-central, cerrarlo, y el pánico levantando la `panic-strip` roja.
+La **central no se rediseñó**: quedó tal como estaba, y sigue hablando con el
+tótem por el mismo `BroadcastChannel('aa-demo')` y los mismos cuatro eventos,
+sin un solo cambio en `shared/channel.js`. Verificado punta a punta — escalar
+un caso, aceptarlo, cerrarlo, y el pánico levantando la `panic-strip` roja.
+Si en algún momento se toca la piel de la central, ahí está `shared/ui.css`
+para reusar el mismo vocabulario visual.
 
 ### Qué se replanteó y por qué
 
@@ -297,7 +298,7 @@ disputándose la misma franja de píxeles.
 |---|---|
 | Que el aviso de pago no esté camuflado | Verde institucional **sólido** con tinta `#1B3A0F`, forma de talón de boarding pass (muescas recortadas con `mask`, no pintadas), Kanit 17px y un barrido de luz cada 6.5s |
 | Que el botón de alerta no esté camuflado | Franja de 50px a **ancho completo** en el borde inferior, en el rojo oscuro de marca, con etiqueta de texto y baliza giratoria |
-| Identidad de aeropuerto | Vocabulario geométrico en `brand-v2.css`: split-flap, marcas y umbral de pista, barrido de radar, talón perforado, chevrons de wayfinding, trayectorias de vuelo |
+| Identidad de aeropuerto | Vocabulario geométrico en `shared/ui.css`: split-flap, marcas y umbral de pista, barrido de radar, talón perforado, chevrons de wayfinding, trayectorias de vuelo |
 | Que no sea monocromático | Cada campaña es **duotono**: base `-deep` + banda diagonal de un segundo institucional + dos halos que derivan + grano. Los tres colores de marca conviven en cada pantalla en vez de turnarse |
 | Movimiento | Barrido con `clip-path` al cambiar de campaña, revelación escalonada palabra por palabra, barras de progreso que se llenan en los 5s, transición direccional entre pantallas, onda al presionar |
 | Accesibilidad | Bot de voz con subtítulos y orbe animado, más ARIA de base que la v1 no tenía |
@@ -388,7 +389,7 @@ Otros dos arreglos de la misma ronda:
 
 ### El port del motor de voz
 
-`v2/voice.js` viene de `zynkora-galicia/totem/voice-engine.js`. Diferencias:
+`shared/voice.js` viene de `zynkora-galicia/totem/voice-engine.js`. Diferencias:
 
 - Se descartaron `listen()` y `matchFaq()`: sin micrófono. El mic exige
   contexto seguro (HTTPS o localhost) y rompería el "se abre con doble clic".
@@ -403,8 +404,8 @@ Otros dos arreglos de la misma ronda:
 
 ### Pendiente
 
-El **logo de Comahue** sigue sin llegar. En la v2 aparece como texto limpio al
-pie del reposo, igual que en la v1.
+El **logo de Comahue** sigue sin llegar. Aparece como texto limpio al pie del
+reposo — placeholder tipográfico, nunca un isotipo aproximado.
 
 ## Nota de repositorio
 
