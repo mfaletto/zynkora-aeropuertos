@@ -79,8 +79,14 @@
   .panel-title{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--aa-gray);margin:0 0 12px}
 
   .call-box{background:var(--aa-ink);border-radius:16px;padding:24px;color:#fff;display:flex;align-items:center;gap:18px;margin-bottom:20px}
-  .call-box .waveform{display:flex;align-items:center;gap:3px;height:34px;flex:1}
+  .call-box > div:first-child{flex:1;min-width:0}
+  .call-box .waveform{display:flex;align-items:center;gap:3px;height:34px}
   .call-box .waveform span{width:3.5px;border-radius:2px;background:var(--aa-green);animation:wv 1s ease-in-out infinite}
+  /* Con audio real la altura de cada barra la escribe el espectro, así que la
+     animación tiene que apagarse o compite con el valor que le escribimos. */
+  .call-box .waveform.live span{animation:none;transition:height .07s linear}
+  .call-state{margin:8px 0 0;font-size:11.5px;color:rgba(255,255,255,.55);font-weight:600}
+  .call-box button[aria-pressed="true"]{background:var(--aa-panic)}
   .call-box .actions{display:flex;gap:8px}
   .call-box button{width:42px;height:42px;border-radius:50%;border:none;cursor:pointer;font-size:16px;
     display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);color:#fff}
@@ -134,6 +140,42 @@
   table.recent th{text-align:left;color:var(--aa-gray);font-weight:700;text-transform:uppercase;
     font-size:11px;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--aa-line)}
   table.recent td{padding:10px 10px;border-bottom:1px solid var(--aa-line)}
+
+  /* ── Contexto que manda el tótem ──────────────────────────────────────
+     Lo que el bot de triage ya preguntó, más los datos del ticket. Es la
+     otra mitad del valor del triage: cuando el bot no resuelve, el operador
+     por lo menos no arranca de cero ni le hace repetir todo a la persona. */
+  .ctx{background:#fff;border:1px solid var(--aa-line);border-radius:14px;padding:6px 16px 12px;margin-bottom:20px}
+  .ctx-tk{display:flex;flex-wrap:wrap;gap:18px;padding:12px 0 12px;border-bottom:1px solid var(--aa-line)}
+  .ctx-tk div{font-size:13px}
+  .ctx-tk span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--aa-gray);margin-bottom:2px}
+  .ctx-tk b{font-family:var(--font-display);font-weight:600;font-size:15px}
+  .ctx-qa{padding:11px 0;border-bottom:1px solid var(--aa-line)}
+  .ctx-qa:last-child{border-bottom:none}
+  .ctx-qa p{margin:0;font-size:13px;color:var(--aa-gray)}
+  .ctx-qa strong{display:block;font-size:13.5px;color:var(--aa-ink);margin-top:3px}
+  .ctx-empty{padding:14px 0;font-size:13px;color:var(--aa-gray-light)}
+  .tag-mini{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;
+    padding:2px 7px;border-radius:5px;background:rgba(0,163,184,.12);color:var(--aa-teal-dark);
+    letter-spacing:.04em;text-transform:uppercase}
+  .tag-mini.pago{background:rgba(148,204,120,.22);color:var(--aa-green-dark)}
+  .tag-mini.impago{background:rgba(214,69,69,.12);color:var(--aa-panic-dark)}
+
+  /* ── Analítica predictiva (premium) ───────────────────────────────────
+     Misma compuerta que el tótem: la clase la pone shared/features.js y el
+     panel no existe hasta que alguien prende el toggle en la demo. */
+  body:not(.feature-predict) .req-predict{display:none !important}
+  .pred-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .pred-h{width:52px;font-family:var(--font-display);font-weight:600;font-size:14px;flex-shrink:0}
+  .pred-track{flex:1;background:var(--aa-paper-dim);border-radius:6px;height:22px;overflow:hidden;position:relative}
+  .pred-fill{height:100%;border-radius:6px;background:var(--aa-teal);opacity:.85}
+  .pred-fill.alto{background:var(--aa-panic)}
+  .pred-v{width:96px;text-align:right;font-size:12px;color:var(--aa-gray);flex-shrink:0}
+  .pred-tip{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding:14px 16px;
+    background:rgba(214,69,69,.07);border:1px solid rgba(214,69,69,.25);border-radius:12px}
+  .pred-tip strong{display:block;font-family:var(--font-display);font-size:14px;margin-bottom:3px}
+  .pred-tip p{margin:0;font-size:13px;color:var(--aa-gray);line-height:1.45}
 
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
     background:var(--aa-ink);color:#fff;padding:13px 22px;border-radius:12px;font-size:13.5px;
@@ -194,14 +236,20 @@
         <div class="col-left">
           <p class="panel-title">Llamada</p>
           <div class="call-box">
-            <div class="waveform" id="cWaveform"></div>
+            <div>
+              <div class="waveform" id="cWaveform"></div>
+              <p class="call-state" id="callState">Sin audio</p>
+            </div>
             <div class="actions">
-              <button title="Silenciar">🎙️</button>
+              <button title="Silenciar micrófono" id="cMute" aria-pressed="false">🎙️</button>
               <button title="Finalizar" style="background:var(--aa-panic)" onclick="cerrarSesion()">📞</button>
             </div>
           </div>
           <p class="panel-title">Cámara del punto</p>
           <div class="cam-box"><div class="cam-live"><span class="d"></span>EN VIVO</div>📷 Sin señal disponible (demo)</div>
+
+          <p class="panel-title">Contexto del bot</p>
+          <div class="ctx" id="ctx"></div>
         </div>
         <div class="col-right">
           <p class="panel-title">Tipificar y cerrar</p>
@@ -245,6 +293,22 @@
         </div>
       </div>
     </div>
+    <!-- Analítica predictiva (premium). El pedido de fondo es dejar de
+         reaccionar cuando la cola ya se armó: si a las 20:10 aterrizan tres
+         vuelos internacionales, el pico de salida de la playa es a las 21. -->
+    <div class="panel req-predict" style="margin-bottom:20px">
+      <h3>Proyección de congestión · próximas 6 horas</h3>
+      <p class="m-period" style="margin:-8px 0 18px">Cruce de arribos programados con la congestión histórica de la salida E2.</p>
+      <div id="predBars"></div>
+      <div class="pred-tip">
+        <span style="font-size:18px">⏱</span>
+        <div>
+          <strong>Refuerzo sugerido: 2 operadores entre las 20:30 y las 22:00</strong>
+          <p>En esa franja se proyectan 3,1 sesiones por minuto contra una capacidad actual de 1,8. Con el refuerzo, la espera estimada baja de 4 min 20 s a 1 min 10 s.</p>
+        </div>
+      </div>
+    </div>
+
     <div class="panel">
       <h3>Últimas sesiones cerradas</h3>
       <table class="recent">
@@ -257,7 +321,18 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- net.js va PRIMERO: envuelve BroadcastChannel para que el bus cruce la red
+     local (probar el tótem y la central en dos PCs). Sin servidor no hace
+     nada y todo sigue siendo BroadcastChannel nativo. -->
+<script src="../shared/net.js"></script>
 <script src="../shared/channel.js"></script>
+<!-- rtc.js va después de channel.js: la señalización del canal de voz viaja
+     por ese mismo bus. -->
+<script src="../shared/rtc.js"></script>
+<!-- features.js también acá: los toggles se sincronizan entre las dos
+     pestañas, así que prender "Analítica predictiva" en el tótem la prende
+     también en la central sin tocar nada de este lado. -->
+<script src="../shared/features.js"></script>
 <script>
   var queue = [];      // { id, ubicacion, motivo, ts }
   var active = null;   // sesión que se está atendiendo — vive en memoria, no
@@ -285,8 +360,12 @@
     queue.forEach(function (s) {
       var card = document.createElement('div');
       card.className = 'sess-card' + (active && active.id === s.id ? ' active' : '');
+      // La chapita de triage avisa, ya en la cola, que el bot habló antes: el
+      // operador sabe que abriendo el caso va a encontrar contexto.
+      var tri = (s.triage && s.triage.length)
+        ? '<span class="tag-mini" style="margin-top:7px">🤖 Triage · ' + s.triage.length + ' pasos</span>' : '';
       card.innerHTML = '<div class="row1"><span class="loc">📍 ' + s.ubicacion + '</span><span class="age">' + fmtAge(s.ts) + '</span></div>' +
-        '<div class="motivo">' + s.motivo + '</div>';
+        '<div class="motivo">' + s.motivo + '</div>' + tri;
       card.addEventListener('click', function () { atender(s); });
       list.appendChild(card);
     });
@@ -309,17 +388,103 @@
     document.getElementById('dMotivo').textContent = sess.motivo;
     document.getElementById('causaFinal').selectedIndex = 0;
     document.getElementById('notas').value = '';
+    renderContexto(sess);
 
     var wf = document.getElementById('cWaveform'); wf.innerHTML = '';
     for (var i = 0; i < 30; i++) { var b = document.createElement('span'); wf.appendChild(b); }
-    clearInterval(waveInterval);
-    waveInterval = setInterval(function () {
-      wf.querySelectorAll('span').forEach(function (s) { s.style.animationDuration = (.6 + Math.random() * .6) + 's'; });
-    }, 600);
 
     AAChannel.emit('assist_accept', { sessionId: sess.id, operador: 'Sofía Vera' });
+    // El operador es el que llama: toma el caso y abre el canal. El tótem
+    // contesta. Es el orden real de la interacción.
+    AARTC.iniciar(sess.id, 'central');
+    arrancarOnda(wf);
     updateCallPill();
     showToast('Atendiendo sesión de ' + sess.ubicacion);
+  }
+
+  /* ── Onda de la llamada ─────────────────────────────────────────────────
+     La central dibuja lo que LE LLEGA del tótem: es la señal de que la
+     persona del otro lado está hablando y se la está escuchando. (El tótem
+     hace lo inverso y dibuja su propio micrófono.) Sin audio real —sin
+     permiso, o abierta con file://— vuelve al movimiento simulado, para que
+     la pantalla no quede muerta. */
+  var ondaRAF = null, ondaUltimo = 0;
+  function arrancarOnda(wf) {
+    pararOnda();
+    var barras = [].slice.call(wf.querySelectorAll('span'));
+    function pintar(t) {
+      var esp = AARTC.espectro(barras.length, true);
+      if (esp) {
+        wf.classList.add('live');
+        barras.forEach(function (b, i) { b.style.height = Math.round(5 + esp[i] * 30) + 'px'; });
+      } else if (t - ondaUltimo > 600) {
+        ondaUltimo = t;
+        wf.classList.remove('live');
+        barras.forEach(function (s) { s.style.animationDuration = (.6 + Math.random() * .6) + 's'; });
+      }
+      ondaRAF = requestAnimationFrame(pintar);
+    }
+    ondaRAF = requestAnimationFrame(pintar);
+  }
+  function pararOnda() {
+    if (ondaRAF) { cancelAnimationFrame(ondaRAF); ondaRAF = null; }
+    clearInterval(waveInterval);
+    var wf = document.getElementById('cWaveform');
+    if (wf) wf.classList.remove('live');
+  }
+
+  var ESTADO_LLAMADA = {
+    'pidiendo-mic': 'Pidiendo acceso al micrófono…',
+    'conectando': 'Estableciendo canal de voz…',
+    'en-linea': '🔊 Audio en vivo con el tótem',
+    // El requisito no es localhost: es contexto seguro. Con la demo en dos
+    // máquinas la otra punta entra por https://<ip>:8792, que también sirve.
+    'sin-mic': 'Audio simulado · sin micrófono (hace falta localhost o https)',
+    'cortado': 'Se cortó el audio',
+    'cerrado': 'Sin audio',
+  };
+  AARTC.onEstado(function (e) {
+    var el = document.getElementById('callState');
+    if (el) el.textContent = ESTADO_LLAMADA[e] || 'Sin audio';
+  });
+
+  var cMute = document.getElementById('cMute');
+  cMute.addEventListener('click', function () {
+    var m = AARTC.setMute(!AARTC.isMuted());
+    cMute.setAttribute('aria-pressed', m ? 'true' : 'false');
+    cMute.title = m ? 'Micrófono silenciado' : 'Silenciar micrófono';
+  });
+
+  /* Contexto que viene del tótem. Los dos campos son opcionales: una sesión
+     escalada sin el bot de triage prendido llega igual que en la v1, y este
+     panel lo dice en vez de quedar vacío. */
+  function renderContexto(sess) {
+    var box = document.getElementById('ctx');
+    var html = '';
+
+    if (sess.ticket) {
+      var t = sess.ticket;
+      var pago = { pagado: ['pago', 'Pago acreditado'], vencido: ['impago', 'Link vencido'],
+                   impago: ['impago', 'Sin pagar'] }[t.pago] || ['', 'Sin datos'];
+      html += '<div class="ctx-tk">' +
+        '<div><span>Ticket</span><b>' + t.nro + '</b></div>' +
+        '<div><span>Ingreso</span><b>' + t.ingreso + '</b></div>' +
+        // Sin lector de patente el tótem no la sabe, y decirlo es más útil
+        // que mostrar un guión sin explicación.
+        '<div><span>Patente</span><b>' + (t.patente || '— sin lector —') + '</b></div>' +
+        '<div><span>Pago</span><span class="tag-mini ' + pago[0] + '">' + pago[1] + '</span></div>' +
+        '</div>';
+    }
+
+    if (sess.triage && sess.triage.length) {
+      sess.triage.forEach(function (paso) {
+        html += '<div class="ctx-qa"><p>' + paso.q + '</p><strong>' + paso.a + '</strong></div>';
+      });
+    } else {
+      html += '<div class="ctx-empty">La sesión escaló sin pasar por el bot de triage.</div>';
+    }
+
+    box.innerHTML = html;
   }
 
   function cerrarSesion() {
@@ -327,7 +492,8 @@
     var causa = document.getElementById('causaFinal').value;
     AAChannel.emit('assist_close', { sessionId: active.id, causa: causa, resolucion: document.getElementById('notas').value });
     showToast('Sesión cerrada · ' + causa);
-    clearInterval(waveInterval);
+    AARTC.colgar();
+    pararOnda();
     active = null;
     document.getElementById('sessActive').classList.remove('on');
     document.getElementById('detailEmpty').style.display = 'flex';
@@ -353,6 +519,31 @@
     queue.push(p); renderQueue();
     showToast('Nueva sesión: ' + p.ubicacion + ' · ' + p.motivo);
   });
+  /* La persona del tótem se arrepintió: o canceló mientras esperaba, o cortó
+     la llamada. Las dos cosas llegan por acá y las dos tienen que sacar el
+     caso de la vista del operador — una cola con sesiones fantasma es peor
+     que no tener cola, porque el operador toma una y no hay nadie del otro
+     lado. */
+  AAChannel.on('assist_cancel', function (p) {
+    var estaba = queue.some(function (s) { return s.id === p.sessionId; });
+    queue = queue.filter(function (s) { return s.id !== p.sessionId; });
+
+    if (active && active.id === p.sessionId) {
+      // Cortó con el operador ya en línea: se cierra sin pedirle que tipifique
+      // un caso que no llegó a atender.
+      AARTC.colgar();
+      pararOnda();
+      active = null;
+      document.getElementById('sessActive').classList.remove('on');
+      document.getElementById('detailEmpty').style.display = 'flex';
+      updateCallPill();
+      showToast('El usuario cortó la llamada');
+    } else if (estaba) {
+      showToast('El usuario canceló antes de ser atendido');
+    }
+    renderQueue();
+  });
+
   AAChannel.on('panic', function (p) {
     panicQueue.push(p); updatePanicStrip();
     showToast('🚨 Pánico recibido de ' + p.ubicacion);
@@ -386,6 +577,53 @@
     var tr = document.createElement('tr');
     r.forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
     recentBody.appendChild(tr);
+  });
+
+  /* ═══ Analítica predictiva (premium) ═══════════════════════════════════
+     Proyección sembrada, igual que el resto de las métricas. Lo que importa
+     de esta pantalla no es el número sino el movimiento que propone: mirar
+     los arribos programados y reforzar ANTES, en vez de reaccionar cuando la
+     cola ya está en la rampa. */
+  var PRED = [
+    { h: '18:00', vuelos: 4, idx: 42 },
+    { h: '19:00', vuelos: 6, idx: 58 },
+    { h: '20:00', vuelos: 9, idx: 81 },
+    { h: '21:00', vuelos: 11, idx: 96 },
+    { h: '22:00', vuelos: 7, idx: 64 },
+    { h: '23:00', vuelos: 3, idx: 31 },
+  ];
+  var predBars = document.getElementById('predBars');
+  PRED.forEach(function (p) {
+    var row = document.createElement('div');
+    row.className = 'pred-row';
+    var ses = (p.idx / 100 * 3.2).toFixed(1).replace('.', ',');
+    row.innerHTML = '<span class="pred-h">' + p.h + '</span>' +
+      '<div class="pred-track"><div class="pred-fill' + (p.idx >= 80 ? ' alto' : '') +
+        '" style="width:' + p.idx + '%"></div></div>' +
+      '<span class="pred-v">' + p.vuelos + ' arribos · ' + ses + '/min</span>';
+    predBars.appendChild(row);
+  });
+
+  /* ═══ Acción del panel de demo ═════════════════════════════════════════
+     Sembrar un caso permite mostrar la central sin depender de que alguien
+     esté operando el tótem en la otra pantalla. Va por el canal real, así
+     que recorre exactamente el mismo camino que una sesión de verdad. */
+  AAFeatures.addAction({
+    grupo: 'Atajos', label: 'Sembrar caso en la cola',
+    run: function () {
+      AAChannel.emit('assist_request', {
+        id: AAChannel.newSessionId(),
+        ubicacion: 'E2',
+        motivo: 'Pagué y la barrera no abre',
+        ts: Date.now(),
+        triage: [
+          { q: '¿Por dónde pagaste?', a: 'Por WhatsApp' },
+          { q: 'Verificación de pago', a: 'Estado: vencido · WhatsApp · ADA' },
+          { q: '¿Cuánto tiempo tengo para salir?', a: 'Hay 15 minutos de tolerancia entre el pago y la salida.' },
+        ],
+        ticket: { nro: '00827194647', patente: 'AB 472 KL', ingreso: '19:46', pago: 'vencido' },
+      });
+    },
   });
 </script>
 </body>

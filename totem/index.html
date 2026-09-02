@@ -13,6 +13,51 @@
   html,body{height:100%;background:#0d1116;overflow:hidden;margin:0}
   .stage{height:100%;display:flex;align-items:flex-end;justify-content:center;padding:40px 24px 0}
 
+  /* ── Modo kiosco ──────────────────────────────────────────────────────
+     La carcasa sirve para leer las proporciones del mueble, pero cuando la
+     demo se muestra en una pantalla de verdad —o proyectada— lo que se
+     quiere ver es la pantalla y nada más.
+
+     El marco se ESCALA, no se estira. Un tótem es un mueble vertical de
+     proporción fija: estirarlo a un monitor apaisado deforma todo lo que
+     tiene adentro —el tipo se ensancha, las bandas se separan, la campaña
+     pierde su encuadre— y además rompe la premisa con la que está escrito
+     todo el CSS de este archivo, que es una pantalla de 480x800. Así que la
+     pantalla mantiene sus 480x800 exactos y se agranda con un `scale` que
+     calcula el JS: la proporción no cambia nunca y sobra fondo a los
+     costados, igual que en el tótem de Galicia. */
+  body.kiosk-full .stage{padding:0;align-items:center;justify-content:center}
+  body.kiosk-full .kiosk{filter:none}
+  body.kiosk-full .kiosk-head{width:auto;padding:0;border-radius:0;background:none}
+  body.kiosk-full .kiosk-cam,
+  body.kiosk-full .kiosk-chin,
+  body.kiosk-full .kiosk-neck,
+  body.kiosk-full .kiosk-plate,
+  body.kiosk-full .kiosk-base,
+  body.kiosk-full .kiosk-shadow{display:none}
+  body.kiosk-full .frame{
+    /* Sigue midiendo 480x800: lo que cambia es cuánto ocupa en pantalla. */
+    transform:scale(var(--kiosk-scale,1));
+    transform-origin:center center;
+    border-radius:12px;border:none;
+    box-shadow:0 30px 80px rgba(0,0,0,.55);
+  }
+
+  /* El control es NUESTRO, no del cliente: mismo criterio que el panel de
+     demo. Casi invisible hasta que alguien acerca el mouse, y fuera del
+     marco para que no aparezca en ninguna captura de la pantalla. */
+  .kiosk-toggle{
+    position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:60;
+    display:flex;flex-direction:column;align-items:center;gap:7px;
+    padding:14px 9px;border:none;cursor:pointer;border-radius:12px 0 0 12px;
+    background:rgba(255,255,255,.05);color:rgba(255,255,255,.28);
+    font-family:var(--font-body);font-weight:700;font-size:9.5px;letter-spacing:.14em;
+    writing-mode:vertical-rl;text-orientation:mixed;text-transform:uppercase;
+    transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);
+  }
+  .kiosk-toggle:hover{background:rgba(255,255,255,.14);color:rgba(255,255,255,.9)}
+  .kiosk-toggle svg{width:15px;height:15px;fill:currentColor}
+
   /* ── Carcasa del kiosco (se conserva de la v1: el tótem es un mueble
      físico y verlo así ayuda a leer las proporciones reales) ── */
   .kiosk{display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 40px 60px rgba(0,0,0,.6))}
@@ -57,16 +102,17 @@
   #reposo{justify-content:flex-start;background:var(--chassis,var(--aa-night));
     transition:background-color .85s var(--ease-inout)}
 
-  .rp-head{flex:0 0 auto;padding:15px 20px 11px;display:flex;align-items:flex-start;
+  .rp-head{flex:0 0 auto;padding:15px 20px 12px;display:flex;align-items:flex-start;
     justify-content:space-between;gap:14px}
   .rp-head img{height:40px;filter:brightness(0) invert(1)}
-  .rp-head-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  /* Hora arriba, idioma abajo. En una sola fila el bloque derecho llega hasta
+     el centro y se pisa con la etiqueta de ubicación, que va posicionada ahí
+     sobre todas las pantallas. */
+  .rp-head-r{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
   .clock{display:flex;gap:3px;font-size:19px;letter-spacing:.02em}
   .clock .flap{padding:4px 5px}
   .clock .sep{color:rgba(255,255,255,.5);font-family:var(--font-display);font-weight:600;
     padding:4px 1px;font-size:19px}
-  .rp-thr{color:var(--aa-teal);padding:0 20px 10px}
-
   .rp-notice{flex:0 0 auto;padding:0 18px 13px}
 
   .rp-stage{flex:1;position:relative;overflow:hidden;min-height:0;background:var(--chassis)}
@@ -127,19 +173,20 @@
   .slide.on .rv{animation:rise .6s var(--ease-out) both;animation-delay:var(--d,0s)}
   @keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 
-  /* Pie del panel: marcas de pista + barras de progreso que se llenan
-     durante los 5s de cada campaña. Los puntitos de la v1 no comunicaban
-     el ritmo; estas sí, y dan movimiento continuo. */
-  .rp-foot{position:absolute;left:32px;right:32px;bottom:22px;z-index:6}
-  .rp-foot .mf-runway{color:#fff;margin-bottom:14px}
-  .prog{display:flex;gap:6px}
-  .prog i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.26);
-    position:relative;overflow:hidden}
-  .prog i::after{content:'';position:absolute;inset:0;background:#fff;
-    transform-origin:left center;transform:scaleX(0)}
-  .prog i.done::after{transform:scaleX(1)}
-  .prog i.run::after{animation:prog-fill 5s linear forwards}
-  @keyframes prog-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  /* Indicador de la rotación de campañas.
+     Estaba al pie del panel, como marcas de pista sobre barras que se
+     llenaban: dos líneas discontinuas apiladas que se leían como un borde
+     roto de la campaña más que como un indicador. Ahora son puntos sobre la
+     barra de acción, que es la forma que ya usa el tótem de Galicia — ocupa
+     una franja de 10 px en vez de dos bandas, y el que corre sigue diciendo
+     el ritmo porque se estira durante los 5 segundos. */
+  .rp-dots{flex:0 0 auto;display:flex;gap:6px;justify-content:center;
+    align-items:center;height:10px;padding:0 20px 10px;box-sizing:content-box}
+  .rp-dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.24);
+    transition:background var(--dur) var(--ease-out)}
+  .rp-dots i.done{background:rgba(255,255,255,.42)}
+  .rp-dots i.run{background:#fff;animation:prog-stretch 5s var(--ease-out) forwards}
+  @keyframes prog-stretch{from{width:7px}to{width:26px}}
 
   /* Barra de acción del usuario: el CTA manda y ocupa todo el ancho que
      puede. Con los tres controles en una sola fila, en 480px el botón de
@@ -190,10 +237,18 @@
   .hdr .back:hover{background:rgba(255,255,255,.2);color:#fff}
   .hdr-rule{flex:0 0 auto;color:var(--aa-teal);padding:0 22px 12px;background:var(--aa-night)}
   .body-pad{padding:24px 22px 26px;flex:1;overflow-y:auto;display:flex;flex-direction:column;
-    background:var(--aa-paper)}
-  /* Con el modo accesible encendido el subtítulo ocupa el pie de la pantalla:
-     se reserva el espacio para que no quede contenido escondido debajo. */
-  body.a11y .body-pad{padding-bottom:104px}
+    background:var(--aa-paper);
+    /* El subtítulo del bot es una franja fija sobre el pie de la pantalla, y
+       lo que está debajo queda tapado. El espacio que hay que reservar es
+       exactamente el alto de esa franja — que depende de cuántos renglones
+       ocupe la frase, o sea que no se puede escribir a mano. Se MIDE y se
+       publica en --caption-h (ver ajustarEspacioCaption en el script).
+       Antes acá había un 104px fijo, sólo en modo accesible: con una frase
+       de dos renglones se quedaba corto y el último mensaje del bot —o las
+       opciones para contestarle— quedaban abajo de la franja. Es el mismo
+       tipo de acople frágil que ya nos mordió con el aviso y el logo. */
+    padding-bottom:calc(26px + var(--caption-h,0px));
+    transition:padding-bottom var(--dur) var(--ease-out)}
 
   #causas h1{font-size:31px;margin:2px 0 6px;letter-spacing:-.022em}
   #causas .sub{color:var(--aa-gray);font-size:15px;margin:0 0 20px}
@@ -227,7 +282,17 @@
   .bot-head strong{display:block;font-family:var(--font-display);font-size:17px;font-weight:600;
     color:var(--aa-ink)}
   .bot-head span{font-size:12.5px;color:var(--aa-gray)}
-  .chat{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+  /* `flex:1 0 auto`, no `flex:1`. Con `flex:1` (que es `1 1 0%`) la caja del
+     chat mide exactamente el espacio disponible y las burbujas de más se
+     salen por abajo: como el desborde es visible, el contenedor que scrollea
+     —.body-pad— cree que no hay nada que scrollear y no aparece la barra. El
+     resultado era el que se veía: la conversación se iba fuera de pantalla y
+     quedaba abajo del subtítulo, sin forma de llegar a ella.
+     Con base `auto` la caja crece con el contenido, el pad scrollea de
+     verdad, y scrollChat() puede pegar el último mensaje al fondo. El
+     flex-grow:1 se conserva para que con pocas burbujas el chat siga
+     ocupando el alto y las burbujas queden arriba, no centradas. */
+  .chat{flex:1 0 auto;display:flex;flex-direction:column;gap:12px}
   .bubble{max-width:86%;padding:14px 17px;border-radius:16px;font-size:15.5px;line-height:1.45;
     animation:rise .4s var(--ease-out) both}
   .bubble.bot{background:#fff;border:1px solid var(--aa-line);align-self:flex-start;
@@ -249,8 +314,10 @@
     padding:9px 15px;border-radius:99px;text-transform:uppercase}
 
   /* ── Llamada ── */
+  /* Misma reserva que .body-pad: acá abajo vive el botón de cortar, que es
+     lo último que uno quiere que quede tapado por el subtítulo. */
   #llamada .body-pad{background:var(--aa-ink);align-items:center;justify-content:space-between;
-    padding-top:52px;padding-bottom:40px}
+    padding-top:52px;padding-bottom:calc(40px + var(--caption-h,0px))}
   .op-avatar{width:100px;height:100px;border-radius:50%;
     background:linear-gradient(145deg,var(--aa-teal),var(--aa-teal-deep));
     display:flex;align-items:center;justify-content:center;color:#fff;
@@ -262,6 +329,11 @@
   .waveform span{width:4px;height:8px;border-radius:2px;background:var(--aa-green);
     animation:wv 1s var(--ease-inout) infinite}
   @keyframes wv{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+  /* Con audio real la onda deja de animarse sola: la altura de cada barra la
+     escribe el espectro de lo que está sonando. La animación tiene que
+     apagarse o compite con el valor que le escribimos. */
+  .waveform.live span{animation:none;transition:height .07s linear}
+  .call-btn.off{background:var(--aa-panic)!important;color:#fff}
   .call-actions{display:flex;gap:16px}
   .call-btn{width:62px;height:62px;border-radius:50%;border:none;cursor:pointer;
     display:flex;align-items:center;justify-content:center;
@@ -302,6 +374,251 @@
   .loc-tag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--aa-green);
     box-shadow:0 0 0 3px rgba(148,204,120,.22);flex:0 0 auto}
 
+  /* ═══ COMPUERTA DE FEATURES ════════════════════════════════════════════
+     Todo lo que se agregó en esta fase se puede prender y apagar en vivo
+     desde el panel de demo (shared/features.js). El mecanismo es el mismo
+     que ya usaba el modo accesible: una clase en <body>.
+
+     La regla es genérica a propósito. Marcar un elemento con `req-qr` y que
+     el CSS lo esconda solo evita la alternativa: una regla nueva por cada
+     elemento nuevo, que es exactamente como se acumula el CSS muerto que ya
+     nos mordió una vez en este proyecto (las dos reglas .preventivo).
+
+     Ojo con el orden: estas reglas van al final del bloque para ganarle por
+     cascada a cualquier display que traiga el propio componente. */
+  body:not(.feature-qr) .req-qr{display:none !important}
+  body:not(.feature-lpr) .req-lpr{display:none !important}
+  body:not(.feature-i18n) .req-i18n{display:none !important}
+  body:not(.feature-ocupacion) .req-ocupacion{display:none !important}
+  /* Con las dos features apagadas la fila no tiene nada adentro y su margen
+     dejaría un hueco sin explicación. */
+  body:not(.feature-lpr):not(.feature-ocupacion) .rp-row{display:none}
+
+  /* ═══ FILA DE ESTADO DEL REPOSO ════════════════════════════════════════
+     Dos cosas de peso muy distinto conviven acá: a la izquierda el aviso de
+     que el carril tiene lector —señalética pura, nadie la toca— y a la
+     derecha el acceso a la pantalla de ocupación, que sí es un botón.
+     Ocupaban el mismo ancho completo cuando eran dos bandas apiladas, y el
+     resultado era que la señalética pesaba tanto como la acción. */
+  .rp-row{flex:0 0 auto;margin:0 18px 12px;display:flex;align-items:center;gap:8px}
+
+  /* El carril: chip chico, ancho por contenido, pegado a la izquierda. */
+  .lpr-strip{
+    flex:0 1 auto;min-width:0;padding:6px 10px;border-radius:9px;
+    display:inline-flex;align-items:center;gap:8px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
+    font-family:var(--font-body);font-weight:600;font-size:10.5px;color:rgba(255,255,255,.7);
+  }
+  .lpr-strip .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lpr-strip .cam{width:15px;height:15px;flex:0 0 auto;color:var(--aa-teal-t60)}
+  .lpr-strip .cam svg{width:15px;height:15px}
+  .lpr-strip .live{
+    display:flex;align-items:center;gap:5px;flex:0 0 auto;
+    font-size:8.5px;font-weight:700;letter-spacing:.1em;color:var(--aa-green);
+  }
+  .lpr-strip .live i{width:5px;height:5px;border-radius:50%;background:var(--aa-green);
+    animation:orb-core 1.6s var(--ease-inout) infinite}
+
+  /* La ocupación dejó de ser una campaña de la rotación y pasó a ser una
+     pantalla con su propio botón. El motivo es el de siempre en este
+     proyecto: quien busca un lugar libre lo busca AHORA, y esperar a que la
+     rotación llegue a esa diapositiva es pedirle que mire publicidad hasta
+     que le toque. La rotación sigue siendo el canal institucional. */
+  .occ-open{
+    margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+    padding:8px 13px;border-radius:10px;cursor:pointer;
+    background:var(--aa-teal-t30);border:1px solid var(--aa-teal-t60);color:#fff;
+    font-family:var(--font-body);font-weight:700;font-size:11.5px;
+    transition:background var(--dur-fast) var(--ease-out);
+  }
+  .occ-open:hover{background:var(--aa-teal)}
+  .occ-open svg{width:16px;height:16px;fill:currentColor;flex:0 0 auto}
+
+  /* ── Pantalla de ocupación ── */
+  #ocupacion .body-pad{background:var(--aa-ink);color:#fff}
+  #ocupacion h1{font-size:25px;margin:0 0 6px;letter-spacing:-.02em}
+  #ocupacion .sub{color:rgba(255,255,255,.6);font-size:13.5px;margin:0 0 22px}
+  #ocupacion .occ{gap:17px}
+  .occ-total{
+    margin-top:auto;padding-top:22px;display:flex;align-items:baseline;gap:9px;
+    border-top:1px solid rgba(255,255,255,.12);
+  }
+  .occ-total b{font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1}
+  .occ-total span{font-family:var(--font-body);font-size:12.5px;color:rgba(255,255,255,.6)}
+  #ocupacion .hdr,#ocupacion .hdr-rule{background:var(--aa-ink)}
+
+  /* ── Confirmación antes de llamar ──
+     Pantalla propia y no una burbuja más del chat: la diferencia entre
+     seguir contestando preguntas y ponerse a hablar con una persona tiene
+     que verse como un corte, no como el paso siguiente. */
+  #confirmar .body-pad{align-items:center;justify-content:center;text-align:center}
+  #confirmar h1{font-size:25px;margin:26px 0 10px;letter-spacing:-.02em}
+  #confirmar p{color:var(--aa-gray);font-size:15px;max-width:300px;margin:0 0 30px}
+  #confirmar .aa-btn{width:100%;max-width:320px}
+  #confirmar .aa-btn+.aa-btn{margin-top:11px}
+  .conf-ic{
+    width:84px;height:84px;border-radius:50%;background:var(--aa-teal-t30);
+    display:flex;align-items:center;justify-content:center;color:var(--aa-teal-deep);
+    animation:pop .45s var(--ease-out) both;
+  }
+  .conf-ic svg{width:40px;height:40px;fill:currentColor}
+
+  /* ── Pago simulado ──
+     El lector terminaba en "Pagar ahora" y saltaba directo a la pantalla de
+     listo: no había pago, había un botón. Acá está el paso que faltaba, con
+     su medio, su espera y su comprobante — y con el cartel de que es
+     simulado, que en una demostración de cobro no es opcional. */
+  #pago .body-pad{background:var(--aa-paper);gap:0}
+  #pago h1{font-size:22px;margin:0 0 4px;letter-spacing:-.02em}
+  .pago-monto{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:15px 16px;border-radius:14px;background:var(--aa-ink);color:#fff;margin:0 0 20px;
+  }
+  .pago-monto span{font-family:var(--font-body);font-size:12.5px;color:rgba(255,255,255,.62)}
+  .pago-monto b{font-family:var(--font-display);font-size:26px;font-weight:700}
+  .pago-medio{
+    display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;
+    background:#fff;border:1.5px solid var(--aa-line);border-radius:15px;
+    padding:15px 16px;margin-bottom:11px;font-family:var(--font-body);color:var(--aa-ink);
+    transition:border-color var(--dur-fast) var(--ease-out);
+  }
+  .pago-medio:hover{border-color:var(--aa-teal)}
+  .pago-medio .ic{width:42px;height:42px;border-radius:12px;flex:0 0 auto;
+    background:var(--aa-teal-t30);color:var(--aa-teal-deep);
+    display:flex;align-items:center;justify-content:center}
+  .pago-medio .ic svg{width:23px;height:23px;fill:currentColor}
+  .pago-medio strong{display:block;font-family:var(--font-display);font-weight:600;font-size:16px}
+  .pago-medio .d{display:block;font-size:12.5px;color:var(--aa-gray);margin-top:2px}
+  .pago-nota{
+    margin-top:auto;padding-top:18px;text-align:center;
+    font-family:var(--font-body);font-size:11px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--aa-gray-light);
+  }
+
+  /* Paso 2: la espera. Es corta a propósito — en una demo, tres segundos
+     mirando un spinner son eternos. */
+  .pago-proc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:18px}
+  .pago-proc .qr{
+    width:172px;height:172px;border-radius:16px;background:#fff;padding:12px;
+    border:1.5px solid var(--aa-line);display:flex;align-items:center;justify-content:center;
+  }
+  .pago-proc .qr svg{width:100%;height:100%}
+  .pago-proc .tarjeta{
+    width:186px;height:118px;border-radius:14px;position:relative;overflow:hidden;
+    background:linear-gradient(140deg,var(--aa-teal-deep),var(--aa-blue-deep));
+    box-shadow:0 14px 30px rgba(0,0,0,.22);
+  }
+  .pago-proc .tarjeta::before{
+    content:'';position:absolute;left:16px;top:42px;width:34px;height:26px;border-radius:5px;
+    background:linear-gradient(150deg,#E8C86A,#B8912F);
+  }
+  .pago-proc .tarjeta::after{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.34) 50%,transparent 65%);
+    animation:tarjeta-sheen 1.5s var(--ease-inout) infinite;
+  }
+  @keyframes tarjeta-sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  .pago-proc .estado{font-family:var(--font-display);font-size:19px;font-weight:600;margin:0}
+  .pago-proc .ayuda{color:var(--aa-gray);font-size:13.5px;margin:0;max-width:250px}
+  .pago-dots{display:flex;gap:7px}
+  .pago-dots i{width:8px;height:8px;border-radius:50%;background:var(--aa-teal);
+    animation:tb 1.1s infinite}
+  .pago-dots i:nth-child(2){animation-delay:.15s}
+  .pago-dots i:nth-child(3){animation-delay:.3s}
+
+  /* ── Ficha de consulta del bot ──
+     La usa la resolución de TelePASE para mostrar QUÉ miró. Vive dentro del
+     chat, con el ancho de una burbuja del bot. */
+  .tp-card{
+    align-self:flex-start;max-width:86%;margin:2px 0 4px;
+    background:#fff;border:1.5px solid var(--aa-line);border-radius:16px 16px 16px 5px;
+    padding:13px 15px;font-family:var(--font-body);
+    animation:rise .4s var(--ease-out) both;
+  }
+  .tp-card .tp-t{
+    display:block;font-size:9.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
+    color:var(--aa-gray-light);margin-bottom:9px;
+  }
+  .tp-line{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:13px}
+  .tp-line+.tp-line{border-top:1px solid var(--aa-line)}
+  .tp-line .k{color:var(--aa-gray);flex:1 1 auto}
+  .tp-line .v{font-weight:700;color:var(--aa-ink);text-align:right}
+  .tp-line .m{width:17px;height:17px;border-radius:50%;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;line-height:1}
+  .tp-line.ok .m{background:var(--aa-green);color:var(--aa-green-ink)}
+  .tp-line.warn .m{background:var(--aa-panic);color:#fff}
+  body.a11y .tp-line{font-size:15px}
+
+  /* ═══ OVERLAY DE LECTURA DE PATENTE ════════════════════════════════════
+     Cuelga del marco como la pantalla de pánico: se superpone a lo que haya,
+     porque en la realidad el auto llega sin avisar. */
+  #lpr{position:absolute;inset:0;z-index:48;display:none;flex-direction:column;
+    background:var(--aa-night);padding:22px 22px 20px}
+  #lpr.on{display:flex;animation:screen-in .3s var(--ease-out) both}
+  #lpr .lpr-top{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex:0 0 auto}
+  #lpr .lpr-top strong{font-family:var(--font-display);font-weight:600;font-size:17px;color:#fff}
+  #lpr .lpr-top span{display:block;font-size:11.5px;color:rgba(255,255,255,.55);margin-top:2px}
+  #lpr .plate-wrap{display:flex;justify-content:center;margin:-42px 0 0;position:relative;z-index:5}
+  #lpr .lpr-res{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:8px;padding:14px 6px 0;min-height:0;
+  }
+  #lpr .lpr-res h2{font-family:var(--font-display);font-size:23px;font-weight:600;color:#fff;
+    margin:0;letter-spacing:-.02em}
+  #lpr .lpr-res p{font-size:14px;color:rgba(255,255,255,.72);margin:0;max-width:310px;line-height:1.45}
+  #lpr .lpr-res .badge{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;
+    font-family:var(--font-body);font-weight:700;font-size:11.5px;letter-spacing:.06em;
+    text-transform:uppercase;margin-bottom:4px;
+  }
+  #lpr .lpr-res .badge.ok{background:var(--aa-green);color:var(--aa-green-ink)}
+  #lpr .lpr-res .badge.warn{background:var(--aa-panic);color:#fff}
+  #lpr .lpr-btns{display:flex;gap:10px;flex:0 0 auto;margin-top:14px}
+  #lpr .lpr-btns button{flex:1}
+
+  /* ═══ PANTALLA DE ESCANEO DE TICKET ════════════════════════════════════ */
+  #scan .body-pad{gap:0}
+  #scan h1{font-size:22px;margin:16px 0 4px;letter-spacing:-.02em}
+  #scan .scan-sub{color:var(--aa-gray);font-size:14px;margin:0 0 16px}
+  /* Leído el ticket, el visor cede altura: lo que importa pasa a ser el monto
+     y el botón de pagar, no seguir mirando la cámara. De paso saca a la
+     pantalla del borde del scroll, que en un tótem es peor que en una web —
+     nadie espera tener que arrastrar. */
+  #scan.leido .scan-view{aspect-ratio:16/9}
+  /* Con el modo accesible los cuerpos crecen y el subtítulo se reserva su
+     franja al pie: el visor cede un poco más para que nada quede debajo del
+     borde. Es el lugar correcto de donde sacar altura — el texto no. */
+  body.a11y #scan.leido .scan-view{aspect-ratio:2/1}
+  #scan .scan-data{display:none;flex-direction:column}
+  #scan.leido .scan-data{display:flex;animation:rise .45s var(--ease-out) both}
+  /* Se oculta la BAJADA de la pantalla, no todo lo que use .scan-sub: la
+     línea del descuento comparte el estilo y se estaba yendo con ella. */
+  #scan.leido .scan-intro{display:none}
+  /* El botón de pagar no existe hasta que hay algo leído: mostrarlo antes
+     invita a tocarlo y a que el lector quede a mitad de camino. */
+  #scan .scan-actions{margin-top:auto;padding-top:18px;display:none;gap:10px}
+  #scan.leido .scan-actions{display:flex}
+  /* Cuando el lector se abre para VERIFICAR un pago, no para cobrarlo, el
+     botón de pagar no corresponde: la lectura sigue sola hacia la consulta. */
+  #scan.verificando .scan-actions{display:none !important}
+  #scan .scan-actions button{flex:1}
+
+  /* Entrada al lector desde la pantalla de causas. Va arriba de todo y con
+     el color de la marca: es el camino rápido, no una opción más de la lista. */
+  .scan-entry{
+    display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;
+    background:var(--aa-teal);color:#fff;border:none;border-radius:16px;
+    padding:15px 16px;margin-bottom:16px;font-family:var(--font-body);
+    box-shadow:0 10px 26px rgba(0,163,184,.3);
+  }
+  .scan-entry .ic{width:44px;height:44px;border-radius:13px;background:rgba(0,0,0,.18);
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .scan-entry .ic svg{width:24px;height:24px}
+  .scan-entry strong{display:block;font-family:var(--font-display);font-weight:600;font-size:16.5px}
+  .scan-entry span.d{display:block;font-size:12.5px;opacity:.85;line-height:1.35;margin-top:2px}
+
   /* Red de seguridad: el contenido de las campañas arranca en opacity:0 y
      sólo lo revela una animación. Con movimiento reducido esa animación se
      acorta a casi cero, así que se fija el estado final de forma explícita
@@ -327,9 +644,30 @@
           <!-- Reloj real en fichas split-flap. La hora es dato genuino; nunca
                mostramos vuelos inventados solo para decorar. -->
           <div class="clock" id="clock" aria-label="Hora actual"></div>
+          <!-- Selector de idioma (premium). Lo llena el JS: los idiomas
+               disponibles los define shared/i18n.js, no este HTML. -->
+          <div class="lang-sw req-i18n" id="langSw" role="group" aria-label="Idioma"></div>
         </div>
       </div>
-      <div class="rp-thr mf-threshold" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+      <!-- Fila de estado. A la izquierda el aviso del lector de patente
+           (premium, no interactivo: es señalética). A la derecha el acceso a
+           la pantalla de ocupación, que sí es un botón. -->
+      <div class="rp-row">
+        <div class="lpr-strip req-lpr">
+          <span class="cam" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.3 4h5.4l1.2 2H20a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.1Zm2.7 4.6a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2Zm0 2.2a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8Z"/></svg>
+          </span>
+          <span class="txt" data-i18n="lpr.chip">Lector de patente</span>
+          <span class="live"><i></i>LPR</span>
+        </div>
+
+        <button class="occ-open req-ocupacion" onclick="abrirOcupacion()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="16.6" width="18" height="4.2" rx="1.4"/><rect x="3" y="10.4" width="18" height="4.2" rx="1.4" opacity=".62"/><path d="M4.4 4.2h15.2A1.4 1.4 0 0 1 21 5.6v2.8a1.4 1.4 0 0 1-1.4 1.4H4.4A1.4 1.4 0 0 1 3 8.4V5.6a1.4 1.4 0 0 1 1.4-1.4Zm.6 2v1.6h14V6.2Z" fill-rule="evenodd"/></svg>
+          <span data-i18n="occ.abrir">Lugares libres</span>
+          <span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
 
       <!-- Aviso de pago: verde institucional sólido con forma de talón. En la
            v1 esto era vidrio esmerilado al 13% sobre la campaña y se perdía. -->
@@ -339,8 +677,8 @@
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4Zm-1.15 5.1a1.15 1.15 0 0 1 2.3 0v4.7a1.15 1.15 0 0 1-2.3 0Zm1.15 9.6a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6Z"/></svg>
           </div>
           <div class="notice-txt">
-            <strong>Recordá abonar tu ticket antes de salir</strong>
-            <span>Terminales de autogestión en cada nivel</span>
+            <strong data-i18n="notice.t">Recordá abonar tu ticket antes de salir</strong>
+            <span data-i18n="notice.s">Terminales de autogestión en cada nivel</span>
           </div>
           <div class="mf-perf" aria-hidden="true"></div>
         </div>
@@ -348,29 +686,28 @@
 
       <div class="rp-stage">
         <div class="campaigns" id="campaigns"></div>
-        <div class="rp-foot">
-          <div class="mf-runway" aria-hidden="true"></div>
-          <div class="prog" id="prog" aria-hidden="true"></div>
-        </div>
       </div>
+
+      <div class="rp-dots" id="prog" aria-hidden="true"></div>
 
       <div class="rp-bar">
         <button class="cta" id="btnTap">
           <span class="cta-ic">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.5 5.5A1.5 1.5 0 0 1 11 7v4.3a.5.5 0 0 0 1 0V5a1.5 1.5 0 0 1 3 0v6.3a.5.5 0 0 0 1 0V7.5a1.5 1.5 0 0 1 3 0v6.3a.5.5 0 0 0 1 0V11a1.5 1.5 0 0 1 3 0v4.3c0 4.3-2.6 7.7-7.6 7.7h-1.2c-3.3 0-4.9-1.3-6.6-4l-1.6-2.6a1.5 1.5 0 0 1 2.4-1.8l1.6 1.7V7a1.5 1.5 0 0 1 1.5-1.5Z"/></svg>
           </span>
-          Necesito ayuda
+          <span data-i18n="cta">Necesito ayuda</span>
           <span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
 
         <button class="a11y-btn" id="btnA11y" aria-pressed="false"
+                data-i18n-aria="voz.on"
                 aria-label="Activar modo accesible con voz y subtítulos">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4.2" r="2.1"/><path d="M20.4 7.4a1.1 1.1 0 0 1-.8 1.35l-4.5 1.1v2.3l2.5 6.9a1.15 1.15 0 1 1-2.16.78L13.3 14h-2.6l-2.14 5.83a1.15 1.15 0 1 1-2.16-.78l2.5-6.9v-2.3l-4.5-1.1A1.11 1.11 0 1 1 4.94 6.6L12 8.3l7.06-1.7a1.1 1.1 0 0 1 1.34.8Z"/></svg>
-          VOZ
+          <span data-i18n="voz">VOZ</span>
         </button>
       </div>
 
-      <div class="rp-credit">Operado por Comahue Seguridad Privada S.A.</div>
+      <div class="rp-credit" data-i18n="credito">Operado por Comahue Seguridad Privada S.A.</div>
 
       <!-- Alerta de seguridad: es el pulsador del guardia de garita, no una
            opción del usuario (README.md). Se pidió que sea inconfundible, así
@@ -382,8 +719,8 @@
           <span class="alert-beacon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a1.4 1.4 0 0 1 1.4 1.4v1.4a1.4 1.4 0 1 1-2.8 0V3.4A1.4 1.4 0 0 1 12 2Z"/><path d="M4.9 5.5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 1 1-2 2l-1-1a1.4 1.4 0 0 1 0-2Z"/><path d="M19.1 5.5a1.4 1.4 0 0 1 0 2l-1 1a1.4 1.4 0 1 1-2-2l1-1a1.4 1.4 0 0 1 2 0Z"/><path d="M12 8.2c5.3 0 8.6 4.1 9.5 9.2A1.6 1.6 0 0 1 20 19.4H4a1.6 1.6 0 0 1-1.5-2C3.4 12.3 6.7 8.2 12 8.2Z"/></svg>
           </span>
-          <span class="alert-label">Alerta de seguridad
-            <span class="alert-hint" id="alertHint">Mantené presionado</span>
+          <span class="alert-label"><span data-i18n="alerta">Alerta de seguridad</span>
+            <span class="alert-hint" id="alertHint" data-i18n="alerta.hint">Mantené presionado</span>
           </span>
         </button>
       </div>
@@ -393,45 +730,58 @@
     <div id="causas" class="screen">
       <div class="hdr">
         <img src="../shared/img/logo-aa.png" alt="Aeropuertos Argentina" />
-        <button class="back" onclick="goto('reposo')">Cancelar</button>
+        <button class="back" data-i18n="cancelar" onclick="goto('reposo')">Cancelar</button>
       </div>
       <div class="hdr-rule mf-runway" aria-hidden="true"></div>
       <div class="body-pad">
-        <h1 class="aa-h1">¿Qué te pasó?</h1>
-        <p class="sub">Elegí la opción que mejor describa tu situación en la barrera.</p>
+        <h1 class="aa-h1" data-i18n="causas.h1">¿Qué te pasó?</h1>
+        <p class="sub" data-i18n="causas.sub">Elegí la opción que mejor describa tu situación en la barrera.</p>
+
+        <!-- Camino rápido (premium): si el problema es el pago, leer el ticket
+             evita las cinco preguntas. Aparece sólo con la feature prendida. -->
+        <button class="scan-entry req-qr" onclick="abrirEscaneo('causas')">
+          <span class="ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3Zm2 2v3h3V5Zm-2 9h7v7H3Zm2 2v3h3v-3Zm9-13h7v7h-7Zm2 2v3h3V5Zm-2 9h2.6v2.6H16Zm4.4 0H21v2.6h-2.6ZM14 18.4h2.6V21H14Zm4.4 0H21V21h-2.6Z"/></svg>
+          </span>
+          <span>
+            <strong data-i18n="scan.entrada">Escaneá tu ticket</strong>
+            <span class="d" data-i18n="scan.entrada.d">Leemos el QR desde el parabrisas, sin bajar la ventanilla</span>
+          </span>
+          <span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
 
         <button class="causa-btn" style="--causa-tint:var(--aa-teal)"
                 onclick="elegirCausa('TelePASE','Problema con TelePASE')">
           <span class="causa-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/><path d="M6.6 12.3a7.6 7.6 0 0 1 10.8 0 1.2 1.2 0 0 1-1.7 1.7 5.2 5.2 0 0 0-7.4 0 1.2 1.2 0 0 1-1.7-1.7Z"/><path d="M3.2 8.9a12.4 12.4 0 0 1 17.6 0 1.2 1.2 0 0 1-1.7 1.7 10 10 0 0 0-14.2 0 1.2 1.2 0 0 1-1.7-1.7Z"/></svg></span>
-          <span class="causa-txt"><strong>Problema con TelePASE</strong><span>El lector no reconoce mi dispositivo</span></span>
+          <span class="causa-txt"><strong data-i18n="causa.telepase">Problema con TelePASE</strong><span data-i18n="causa.telepase.d">El lector no reconoce mi dispositivo</span></span>
           <span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
 
         <button class="causa-btn" style="--causa-tint:var(--aa-green-dark)"
                 onclick="elegirCausa('Ticket impago','No aboné el ticket')">
           <span class="causa-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h15A1.5 1.5 0 0 1 21 8.5v1.1a1.4 1.4 0 0 0 0 2.8v1.1a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 13.5v-1.1a1.4 1.4 0 0 0 0-2.8Z"/><rect x="13.2" y="7" width="1.8" height="10" rx=".9" fill="var(--causa-tint)"/></svg></span>
-          <span class="causa-txt"><strong>No aboné el ticket</strong><span>Todavía no pagué la estadía</span></span>
+          <span class="causa-txt"><strong data-i18n="causa.impago">No aboné el ticket</strong><span data-i18n="causa.impago.d">Todavía no pagué la estadía</span></span>
           <span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
 
         <button class="causa-btn" style="--causa-tint:var(--aa-teal)"
                 onclick="elegirCausa('Pagué y no abre','Pagué y la barrera no abre')">
           <span class="causa-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="17.2" width="18" height="2.3" rx="1.1"/><rect x="5.3" y="8" width="2.6" height="10.5" rx="1.3"/><rect x="4.3" y="6.2" width="12" height="3" rx="1.5" transform="rotate(-18 4.3 6.2)"/></svg></span>
-          <span class="causa-txt"><strong>Pagué y no abre</strong><span>Ya aboné pero la barrera no responde</span></span>
+          <span class="causa-txt"><strong data-i18n="causa.noabre">Pagué y no abre</strong><span data-i18n="causa.noabre.d">Ya aboné pero la barrera no responde</span></span>
           <span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
 
         <button class="causa-btn" style="--causa-tint:var(--aa-green-dark)"
                 onclick="elegirCausa('Larga estadía','Estadía prolongada')">
           <span class="causa-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.3a1 1 0 0 1 1 1V12l3.3 2a1 1 0 1 1-1 1.7l-3.8-2.3a1 1 0 0 1-.5-.9V7.3a1 1 0 0 1 1-1Z" fill="var(--causa-tint)"/></svg></span>
-          <span class="causa-txt"><strong>Estadía prolongada</strong><span>Estuve más tiempo del habitual</span></span>
+          <span class="causa-txt"><strong data-i18n="causa.larga">Estadía prolongada</strong><span data-i18n="causa.larga.d">Estuve más tiempo del habitual</span></span>
           <span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
 
         <button class="causa-btn" style="--causa-tint:var(--aa-blue)"
                 onclick="elegirCausa('Otro','Otra situación')">
           <span class="causa-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 11.5C3 7 7 4 12 4s9 3 9 7.5-4 7.5-9 7.5a10 10 0 0 1-2.6-.35L4.6 20a.9.9 0 0 1-1.2-1.1l1-3.2A6.9 6.9 0 0 1 3 11.5Z"/></svg></span>
-          <span class="causa-txt"><strong>Otra situación</strong><span>Ninguna de las anteriores</span></span>
+          <span class="causa-txt"><strong data-i18n="causa.otro">Otra situación</strong><span data-i18n="causa.otro.d">Ninguna de las anteriores</span></span>
           <span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
       </div>
@@ -441,15 +791,18 @@
     <div id="ia" class="screen">
       <div class="hdr">
         <img src="../shared/img/logo-aa.png" alt="Aeropuertos Argentina" />
-        <button class="back" onclick="goto('reposo')">Cancelar</button>
+        <!-- Cancelar tiene que CERRAR la conversación, no sólo cambiar de
+             pantalla: si el triage queda vivo, sus callbacks pendientes siguen
+             escribiendo en un chat que ya nadie está mirando. -->
+        <button class="back" data-i18n="cancelar" onclick="cancelarChat()">Cancelar</button>
       </div>
       <div class="hdr-rule mf-runway" aria-hidden="true"></div>
       <div class="body-pad">
         <div class="bot-head">
           <div class="orb" id="orbChat"><i></i><i></i><i></i><b></b></div>
           <div>
-            <strong>Aero · asistente de estacionamiento</strong>
-            <span>Aeropuertos Argentina</span>
+            <strong data-i18n="bot.nombre">Aero · asistente de estacionamiento</strong>
+            <span data-i18n="bot.marca">Aeropuertos Argentina</span>
           </div>
         </div>
         <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversación con el asistente"></div>
@@ -458,13 +811,119 @@
 
     <!-- ═══ ESCALADO ═════════════════════════════════════════════════ -->
     <div id="escala" class="screen">
-      <div class="hdr"><img src="../shared/img/logo-aa.png" alt="Aeropuertos Argentina" /></div>
+      <div class="hdr">
+        <img src="../shared/img/logo-aa.png" alt="Aeropuertos Argentina" />
+        <!-- Arrepentirse mientras se espera tiene que costar un toque. Sin
+             esto la única salida era quedarse esperando a un operador que ya
+             no hace falta, y del otro lado la cola se llena de sesiones que
+             nadie va a atender. -->
+        <button class="back" data-i18n="escala.cancelar" onclick="cancelarEscalado()">Cancelar la llamada</button>
+      </div>
       <div class="hdr-rule mf-runway" aria-hidden="true"></div>
       <div class="body-pad">
         <div class="mf-radar" aria-hidden="true"></div>
-        <h1 class="aa-h1">Te estamos conectando</h1>
-        <p>Un operador va a tomar tu caso en instantes. Quedate frente al tótem.</p>
-        <div class="queue-tag">Buscando operador disponible</div>
+        <h1 class="aa-h1" data-i18n="escala.h1">Te estamos conectando</h1>
+        <p data-i18n="escala.p">Un operador va a tomar tu caso en instantes. Quedate frente al tótem.</p>
+        <div class="queue-tag" data-i18n="escala.tag">Buscando operador disponible</div>
+      </div>
+    </div>
+
+    <!-- ═══ OCUPACIÓN (premium) ══════════════════════════════════════════
+         Era una campaña más de la rotación del reposo. Pasó a pantalla propia
+         porque el dato se busca cuando se necesita, y esperar a que la
+         rotación llegue no es buscar: es mirar publicidad hasta que toque. -->
+    <div id="ocupacion" class="screen">
+      <div class="hdr">
+        <img src="../shared/img/logo-aa.png" alt="Aeropuertos Argentina" />
+        <button class="back" data-i18n="occ.volver" onclick="goto('reposo')">Volver</button>
+      </div>
+      <div class="hdr-rule mf-runway" aria-hidden="true"></div>
+      <div class="body-pad">
+        <h1 class="aa-h1" data-i18n="occ.h1">Lugares libres ahora</h1>
+        <p class="sub" data-i18n="occ.sub">Actualizado por los sensores de cada nivel.</p>
+        <div class="occ" id="occLista"></div>
+        <div class="occ-total">
+          <b id="occTotal">—</b>
+          <span data-i18n="occ.total">lugares libres en todo el estacionamiento</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ CONFIRMACIÓN DE LLAMADA ══════════════════════════════════════
+         Antes, tocar una opción como "Otra cosa" abría una llamada con una
+         persona sin decirlo en ningún lado. Esta pantalla es el aviso: la
+         llamada se elige, no pasa. La única opción que la saltea es la que
+         dice explícitamente "prefiero hablar con una persona". -->
+    <div id="confirmar" class="screen">
+      <div class="hdr">
+        <img src="../shared/img/logo-aa.png" alt="Aeropuertos Argentina" />
+      </div>
+      <div class="hdr-rule mf-runway" aria-hidden="true"></div>
+      <div class="body-pad">
+        <div class="conf-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2.6a8.6 8.6 0 0 0-8.6 8.6v4.4a3 3 0 0 0 3 3H8a1 1 0 0 0 1-1v-5.3a1 1 0 0 0-1-1H5.6v-.1a6.4 6.4 0 0 1 12.8 0v.1H16a1 1 0 0 0-1 1v5.3a1 1 0 0 0 1 1h1.9a6.5 6.5 0 0 1-3.5 1.9 1.05 1.05 0 0 0 .3 2.08 8.6 8.6 0 0 0 5.9-4.44 3 3 0 0 0 .8-2.04v-4.9A8.6 8.6 0 0 0 12 2.6Z"/></svg>
+        </div>
+        <h1 class="aa-h1" data-i18n="conf.h1">¿Te paso con un operador?</h1>
+        <p data-i18n="conf.p">Vas a hablar por voz con una persona de la central de atención. Te va a atender en unos segundos.</p>
+        <button class="aa-btn aa-btn-teal" data-i18n="conf.si" onclick="confirmarEscalado(true)">Sí, hablar con un operador</button>
+        <button class="aa-btn aa-btn-outline" data-i18n="conf.no" onclick="confirmarEscalado(false)">No, seguir acá</button>
+      </div>
+    </div>
+
+    <!-- ═══ PAGO (simulado) ══════════════════════════════════════════════
+         El paso que faltaba entre leer el ticket y darlo por pagado. No hay
+         cobro real ni lo va a haber en la demo: lo que se muestra es la
+         FORMA del pago —medio, espera, comprobante— y está rotulado como
+         simulado en la propia pantalla. -->
+    <div id="pago" class="screen">
+      <div class="hdr">
+        <img src="../shared/img/logo-aa.png" alt="Aeropuertos Argentina" />
+        <button class="back" id="pagoBack" data-i18n="pago.cancelar" onclick="cancelarPago()">Cancelar el pago</button>
+      </div>
+      <div class="hdr-rule mf-runway" aria-hidden="true"></div>
+      <div class="body-pad" id="pagoBody"></div>
+    </div>
+
+    <!-- ═══ ESCANEO DE TICKET (premium) ══════════════════════════════
+         La detección de QR real no corre en la demo. Lo que sí es real es
+         el visor: si el navegador da permiso, se ve la cámara del kiosco.
+         Si no lo da —y con file:// no lo da nunca, porque el origen es
+         opaco— el mismo visor muestra un fondo sintético y el flujo sigue
+         igual. El presentador no depende de que la cámara arranque. -->
+    <div id="scan" class="screen">
+      <div class="hdr">
+        <img src="../shared/img/logo-aa.png" alt="Aeropuertos Argentina" />
+        <button class="back" data-i18n="cancelar" onclick="cerrarEscaneo()">Cancelar</button>
+      </div>
+      <div class="hdr-rule mf-runway" aria-hidden="true"></div>
+      <div class="body-pad">
+        <div class="scan-view" id="scanView">
+          <div class="scan-null" aria-hidden="true"></div>
+          <video id="scanVideo" playsinline muted></video>
+          <div class="scan-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="scan-line" aria-hidden="true"></div>
+          <div class="scan-state" role="status" aria-live="polite">
+            <span class="dot" aria-hidden="true"></span><span id="scanState">Buscando el código…</span>
+          </div>
+        </div>
+
+        <h1 class="aa-h1" id="scanTitle" data-i18n="scan.titulo">Acercá el ticket a la cámara</h1>
+        <p class="scan-sub scan-intro" data-i18n="scan.entrada.d">Leemos el QR desde el parabrisas, sin bajar la ventanilla</p>
+
+        <div class="scan-data" id="scanData">
+          <div class="tk-row"><span>Ticket</span><b id="tkNro">—</b></div>
+          <div class="tk-row"><span data-i18n="scan.ingreso">Ingreso</span><b id="tkIn">—</b></div>
+          <div class="tk-row"><span data-i18n="scan.permanencia">Permanencia</span><b id="tkDur">—</b></div>
+          <div class="tk-row tk-total">
+            <span data-i18n="scan.total">Total a abonar</span>
+            <span><span class="tk-old" id="tkFull"></span><b id="tkTotal">—</b></span>
+          </div>
+          <p class="scan-sub" id="tkDesc" style="margin-top:6px"></p>
+        </div>
+
+        <div class="scan-actions">
+          <button class="aa-btn aa-btn-teal" id="btnPagar" data-i18n="scan.pagar" onclick="pagarEscaneo()">Pagar ahora</button>
+        </div>
       </div>
     </div>
 
@@ -474,12 +933,12 @@
         <div style="text-align:center">
           <div class="op-avatar" id="opAvatar">OP</div>
           <p class="op-name" id="opName">Operador</p>
-          <p class="op-status">En llamada · Aeropuertos Argentina</p>
+          <p class="op-status" id="opStatus" data-i18n="llamada.estado">En llamada · Aeropuertos Argentina</p>
         </div>
         <div class="waveform" id="waveform" aria-hidden="true"></div>
         <div class="call-actions">
-          <button class="call-btn mute" aria-label="Silenciar micrófono"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6.2 10.8a1 1 0 0 1 1 1 4.8 4.8 0 0 0 9.6 0 1 1 0 1 1 2 0 6.8 6.8 0 0 1-5.8 6.7V21a1 1 0 1 1-2 0v-2.5a6.8 6.8 0 0 1-5.8-6.7 1 1 0 0 1 1-1Z"/></svg></button>
-          <button class="call-btn end" aria-label="Finalizar llamada" onclick="goto('reposo')"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a12.7 12.7 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 9.5 9.5 0 0 0 3 .48 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 9.5 9.5 0 0 0 .48 3 1 1 0 0 1-.25 1Z" transform="rotate(135 12 12)"/></svg></button>
+          <button class="call-btn mute" id="btnMute" aria-pressed="false" aria-label="Silenciar micrófono"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6.2 10.8a1 1 0 0 1 1 1 4.8 4.8 0 0 0 9.6 0 1 1 0 1 1 2 0 6.8 6.8 0 0 1-5.8 6.7V21a1 1 0 1 1-2 0v-2.5a6.8 6.8 0 0 1-5.8-6.7 1 1 0 0 1 1-1Z"/></svg></button>
+          <button class="call-btn end" aria-label="Finalizar llamada" onclick="cortarLlamada()"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a12.7 12.7 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 9.5 9.5 0 0 0 3 .48 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 9.5 9.5 0 0 0 .48 3 1 1 0 0 1-.25 1Z" transform="rotate(135 12 12)"/></svg></button>
         </div>
       </div>
     </div>
@@ -493,7 +952,7 @@
         <h1 class="aa-h1" id="okTitle">Listo</h1>
         <p class="ok-sub" id="okSub">La barrera se va a abrir en instantes.</p>
         <div class="mf-runway" aria-hidden="true"></div>
-        <button class="aa-btn aa-btn-teal" onclick="goto('reposo')">Volver al inicio</button>
+        <button class="aa-btn aa-btn-teal" data-i18n="ok.volver" onclick="goto('reposo')">Volver al inicio</button>
       </div>
     </div>
 
@@ -507,6 +966,41 @@
       <button class="aa-btn" style="background:#fff;color:var(--aa-panic)" onclick="cerrarPanic()">Cerrar</button>
     </div>
 
+    <!-- ═══ LECTURA DE PATENTE (premium) ══════════════════════════════
+         Se superpone a la pantalla que haya, como el pánico: en la realidad
+         el auto llega a la barrera sin avisar. Es el enganche con ADA — si
+         la patente ya pagó por WhatsApp, esto termina sin que el tótem
+         llegue a intervenir. -->
+    <div id="lpr" role="dialog" aria-labelledby="lprTitle">
+      <div class="lpr-top">
+        <span class="cam" style="color:var(--aa-teal-t60)" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M9.3 4h5.4l1.2 2H20a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.1Zm2.7 4.6a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2Zm0 2.2a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8Z"/></svg>
+        </span>
+        <div>
+          <strong id="lprTitle" data-i18n="lpr.titulo">Leyendo patente</strong>
+          <span data-i18n="lpr.carril">Carril de salida E2 · lector activo</span>
+        </div>
+      </div>
+
+      <div class="scan-view" id="lprView" style="aspect-ratio:16/11">
+        <div class="scan-null" aria-hidden="true"></div>
+        <video id="lprVideo" playsinline muted></video>
+        <div class="scan-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="scan-line" aria-hidden="true"></div>
+      </div>
+
+      <div class="plate-wrap">
+        <div class="plate reading" id="lprPlate">
+          <div class="band">MERCOSUR · ARGENTINA</div>
+          <span class="nro" id="lprNro">AA 000 AA</span>
+        </div>
+      </div>
+
+      <div class="lpr-res" id="lprRes"></div>
+
+      <div class="lpr-btns" id="lprBtns"></div>
+    </div>
+
     <!-- Subtítulos del bot: sirven aunque el navegador no tenga síntesis de
          voz, y son lo que salva la comprensión con ruido de motores. -->
     <div class="caption" id="caption" role="status" aria-live="polite">
@@ -514,7 +1008,7 @@
       <div class="caption-txt" id="captionTxt"></div>
     </div>
 
-    <div class="loc-tag">Nivel 2 · Salida E2</div>
+    <div class="loc-tag" data-i18n="loc">Nivel 2 · Salida E2</div>
       </div>
     </div>
     <div class="kiosk-chin"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -523,10 +1017,31 @@
     <div class="kiosk-base"></div>
     <div class="kiosk-shadow"></div>
   </div>
+
+  <!-- Fuera del marco a propósito: es control de la presentación, no del
+       producto, y no tiene que aparecer en ninguna captura de la pantalla. -->
+  <button class="kiosk-toggle" id="btnKiosk" title="Ver a pantalla completa (K)" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2.4H6.4V10H4Zm10 0h6v6h-2.4V6.4H14Zm-10 10h2.4v3.6H10V20H4Zm13.6 0V14H20v6h-6v-2.4Z"/></svg>
+    <span id="btnKioskTxt">Pantalla completa</span>
+  </button>
 </div>
 
+<!-- net.js va PRIMERO: envuelve BroadcastChannel para que el bus cruce la red
+     local (probar el tótem y la central en dos PCs). Sin servidor no hace
+     nada y todo sigue siendo BroadcastChannel nativo. -->
+<script src="../shared/net.js"></script>
 <script src="../shared/channel.js"></script>
+<!-- rtc.js va después de channel.js: la señalización del canal de voz viaja
+     por ese mismo bus. -->
+<script src="../shared/rtc.js"></script>
 <script src="../shared/voice.js"></script>
+<!-- Orden: faq/ticket/i18n son datos y no dependen de nadie; features.js
+     tiene que estar antes del script de abajo porque el tótem le pregunta
+     por el estado de los toggles apenas arranca. -->
+<script src="../shared/faq.js"></script>
+<script src="../shared/ticket.js"></script>
+<script src="../shared/i18n.js"></script>
+<script src="../shared/features.js"></script>
 <script>
   var UBICACION = 'E2';
   var SLIDE_MS = 5000;
@@ -537,6 +1052,11 @@
      Misma firma que la v1 para no tocar nada de la lógica que la llama.
      Lo que se suma es la transición y la narración por voz. */
   function goto(id) {
+    // Salir del lector tiene que apagar la cámara sí o sí. Si se deja
+    // prendida, el led del kiosco queda encendido en una pantalla que ya no
+    // está leyendo nada — y en un tótem eso se lee como que te está filmando.
+    var actual = document.querySelector('.screen.on');
+    if (actual && actual.id === 'scan' && id !== 'scan') limpiarEscaneo();
     document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('on'); });
     document.getElementById(id).classList.add('on');
     narrar(id);
@@ -582,41 +1102,140 @@
   // `chassis` es el tono de la campaña con la luminosidad bajada en HSL,
   // conservando tono y saturación — el mismo método con el que se derivaron los
   // tokens -deep. El marco entero se tiñe con esto y muta con cada campaña.
+  /* Los textos de cada campaña van en los tres idiomas del tótem, con la
+     misma forma {es,en,pt} que ya usan el FAQ y los guiones de triage. Se
+     leen con AAI18n.pick, que cae a español si falta una traducción. */
   var CAMPAIGNS = [
     {
-      eyebrow: 'Bienvenido',
-      h: 'Estamos para ayudarte',
-      p: 'Si la barrera no abre, el tótem te conecta con un operador en segundos.',
+      eyebrow: { es: 'Bienvenido', en: 'Welcome', pt: 'Bem-vindo' },
+      h: {
+        es: 'Estamos para ayudarte',
+        en: 'We are here to help',
+        pt: 'Estamos aqui para ajudar',
+      },
+      p: {
+        es: 'Si la barrera no abre, el tótem te conecta con un operador en segundos.',
+        en: 'If the barrier does not open, this kiosk connects you to an operator in seconds.',
+        pt: 'Se a cancela não abrir, o totem conecta você a um operador em segundos.',
+      },
       ic: IC_AVION,
       tone: 'var(--aa-teal-deep)', band: 'var(--aa-green)', chassis: '#081E20',
       glowA: 'rgba(0,163,184,.62)', glowB: 'rgba(148,204,120,.34)',
     },
     {
-      eyebrow: 'Antes de salir',
-      h: 'Aboná tu ticket sin hacer fila',
-      p: 'Las terminales de autogestión están en cada nivel del estacionamiento.',
+      eyebrow: { es: 'Antes de salir', en: 'Before you leave', pt: 'Antes de sair' },
+      h: {
+        es: 'Aboná tu ticket sin hacer fila',
+        en: 'Pay your ticket without queuing',
+        pt: 'Pague seu ticket sem fila',
+      },
+      p: {
+        es: 'Pagá por WhatsApp o en las terminales de autogestión: después tenés 15 minutos para salir.',
+        en: 'Pay via WhatsApp or at a self-service terminal: you then have 15 minutes to exit.',
+        pt: 'Pague pelo WhatsApp ou nos terminais de autoatendimento: depois você tem 15 minutos para sair.',
+      },
       ic: IC_TICKET,
       tone: 'var(--aa-green-deep)', band: 'var(--aa-teal)', chassis: '#121D0C',
       glowA: 'rgba(148,204,120,.5)', glowB: 'rgba(0,163,184,.42)',
     },
     {
-      eyebrow: 'Beneficio',
-      h: 'Sumate a TelePASE',
-      p: 'Salí sin detenerte en la barrera. Gestioná tu adhesión desde la app.',
+      eyebrow: { es: 'Beneficio', en: 'Benefit', pt: 'Benefício' },
+      h: {
+        es: 'Sumate a TelePASE',
+        en: 'Join TelePASE',
+        pt: 'Adira ao TelePASE',
+      },
+      p: {
+        es: 'Salí sin detenerte por carriles exclusivos, con débito automático y 25% de descuento.',
+        en: 'Exit without stopping through exclusive lanes, with automatic debit and 25% off.',
+        pt: 'Saia sem parar por pistas exclusivas, com débito automático e 25% de desconto.',
+      },
       ic: IC_TELEPASE,
       tone: 'var(--aa-blue-deep)', band: 'var(--aa-teal)', chassis: '#0D1521',
       glowA: 'rgba(61,112,184,.6)', glowB: 'rgba(0,163,184,.4)',
     },
   ];
+  /* La ocupación ESTABA acá, como una campaña más de la rotación. Se movió a
+     su propia pantalla (#ocupacion, con botón en el reposo) porque el dato se
+     busca cuando hace falta: quien quiere saber dónde hay lugar no puede
+     esperar a que la rotación llegue a esa diapositiva. La rotación se queda
+     con lo que sí es institucional y no urgente. */
 
-  var ci = 0, slideEls = [], progEls = [], slideTimer = null;
+  /* ── Ocupación ───────────────────────────────────────────────────────
+     Las capacidades salen del sitio oficial: el E3 multinivel de Ezeiza
+     tiene 713 cocheras en 4 pisos cubiertos más terraza. El reparto por
+     piso es nuestro (713 no se publica desagregado) y los lugares libres
+     son simulados: en la demo no hay sensores, igual que no hay cámara. */
+  var NIVELES = [
+    { nombre: { es: 'Nivel 1', en: 'Level 1', pt: 'Nível 1' }, total: 178, libres: 4 },
+    { nombre: { es: 'Nivel 2', en: 'Level 2', pt: 'Nível 2' }, total: 178, libres: 31 },
+    { nombre: { es: 'Nivel 3', en: 'Level 3', pt: 'Nível 3' }, total: 178, libres: 66 },
+    { nombre: { es: 'Terraza', en: 'Rooftop', pt: 'Terraço' }, total: 179, libres: 92 },
+  ];
+  var OCC_CELDAS = 20;
+
+  function renderOcc(el) {
+    if (!el) return;
+    el.innerHTML = '';
+    NIVELES.forEach(function (n) {
+      var ocupadas = Math.round(OCC_CELDAS * (1 - n.libres / n.total));
+      var slots = '';
+      for (var k = 0; k < OCC_CELDAS; k++) slots += '<i class="' + (k < ocupadas ? 'taken' : '') + '"></i>';
+      // El número le deja el lugar al estado cuando el estado es lo que
+      // importa: "COMPLETO" se lee de lejos, "0 libres" hay que interpretarlo.
+      var der = n.libres === 0
+        ? '<span class="occ-chip">' + AAI18n.t('occ.completo') + '</span>'
+        : (n.libres <= 8
+            ? '<span class="occ-chip pocos">' + AAI18n.t('occ.pocos') + '</span>'
+            : n.libres + '<span>' + AAI18n.t('occ.libre') + '</span>');
+      el.insertAdjacentHTML('beforeend',
+        '<div class="occ-row">' +
+          '<span class="occ-lvl">' + AAI18n.pick(n.nombre) + '</span>' +
+          '<span class="occ-slots" aria-hidden="true">' + slots + '</span>' +
+          '<span class="occ-n">' + der + '</span>' +
+        '</div>');
+    });
+  }
+
+  // Deriva de a poco, como derivaría un sensor real. Sólo redibuja si la
+  // pantalla de ocupación está a la vista: no tiene sentido recalcular para
+  // un nodo que nadie está mirando.
+  setInterval(function () {
+    NIVELES.forEach(function (n) {
+      var paso = Math.round(Math.random() * 3) * (Math.random() < .5 ? -1 : 1);
+      n.libres = Math.max(0, Math.min(Math.round(n.total * .55), n.libres + paso));
+    });
+    if (document.querySelector('#ocupacion.on')) pintarOcupacion();
+  }, 5200);
+
+  function pintarOcupacion() {
+    renderOcc(document.getElementById('occLista'));
+    var total = NIVELES.reduce(function (a, n) { return a + n.libres; }, 0);
+    document.getElementById('occTotal').textContent = total;
+  }
+
+  function abrirOcupacion() {
+    pintarOcupacion();
+    goto('ocupacion');
+  }
+
+  var slideEls = [], progEls = [], slideTimer = null;
+  var orden = [], pos = 0;
+
+  // Qué campañas entran en la rotación, según los toggles del panel de demo.
+  function activos() {
+    var out = [];
+    CAMPAIGNS.forEach(function (c, i) {
+      if (!c.feature || AAFeatures.on(c.feature)) out.push(i);
+    });
+    return out;
+  }
 
   // Las diapositivas se construyen UNA vez y después solo se conmuta la
   // clase. La v1 las recreaba en cada tick, lo que hacía imposible animar
   // una transición: el nodo saliente dejaba de existir.
   function buildCampaigns() {
     var wrap = document.getElementById('campaigns');
-    var prog = document.getElementById('prog');
     CAMPAIGNS.forEach(function (c, i) {
       var s = document.createElement('div');
       s.className = 'slide';
@@ -624,6 +1243,7 @@
       s.style.setProperty('--slide-band', c.band);
       s.style.setProperty('--glow-a', c.glowA);
       s.style.setProperty('--glow-b', c.glowB);
+      var cuerpo = '<p class="rv" style="--d:.86s"></p>';
       s.innerHTML =
         '<div class="slide-mesh"></div>' +
         '<div class="slide-band"></div>' +
@@ -636,17 +1256,30 @@
         '<div class="slide-body">' +
           '<span class="slide-ic rv" style="--d:.58s"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + c.ic + '</svg></span>' +
           '<div class="slide-eyebrow rv" style="--d:.64s"></div>' +
-          '<h2>' + splitWords(c.h) + '</h2>' +
-          '<p class="rv" style="--d:.86s">' + c.p + '</p>' +
+          '<h2></h2>' +
+          cuerpo +
         '</div>';
       wrap.appendChild(s);
       slideEls.push(s);
+    });
+    orden = activos();
+    pos = 0;
+    renderProg();
+    showSlide(orden[0]);
+  }
 
+  // Una barra por campaña ACTIVA. Se rehace cuando cambian los toggles: con
+  // un número fijo de barras, prender la ocupación dejaba una barra muerta
+  // que no se llenaba nunca.
+  function renderProg() {
+    var prog = document.getElementById('prog');
+    prog.innerHTML = '';
+    progEls = [];
+    orden.forEach(function () {
       var b = document.createElement('i');
       prog.appendChild(b);
       progEls.push(b);
     });
-    showSlide(0);
   }
 
   // Cada palabra en su propio inline-block para poder escalonar la entrada.
@@ -656,7 +1289,7 @@
     }).join(' ');
   }
 
-  // Trayectorias de fondo. Los id son únicos por diapositiva: tres SVG con el
+  // Trayectorias de fondo. Los id son únicos por diapositiva: dos SVG con el
   // mismo id romperían el <mpath> que hace volar el avión.
   function flightPaths(i) {
     return '<svg class="mf-paths" viewBox="0 0 480 520" preserveAspectRatio="xMidYMid slice">' +
@@ -686,6 +1319,7 @@
 
   var prevTimer = null;
   function showSlide(i) {
+    if (i === undefined) return;
     // La saliente conserva su fondo mientras la entrante la barre. Se le quita
     // la clase apenas termina el barrido para que no queden dos capas vivas.
     var saliente = slideEls.filter(function (s) { return s.classList.contains('on'); })[0];
@@ -700,7 +1334,15 @@
     // El marco toma el tinte de la campaña que entra.
     document.getElementById('reposo').style.setProperty('--chassis', CAMPAIGNS[i].chassis);
 
+    var c = CAMPAIGNS[i];
     var active = slideEls[i];
+
+    // El texto se escribe en cada pase y no una sola vez al construir: así el
+    // cambio de idioma se ve en la campaña siguiente sin recargar nada.
+    active.querySelector('h2').innerHTML = splitWords(AAI18n.pick(c.h));
+    active.querySelector('p').textContent = AAI18n.pick(c.p);
+    renderEyebrow(active.querySelector('.slide-eyebrow'), AAI18n.pick(c.eyebrow));
+
     // Reinicia las animaciones de revelación. Se toca animationName y no el
     // atajo `animation`: el atajo pisaría los animation-delay que cada
     // palabra y cada bloque llevan inline, que son los que dan el escalonado.
@@ -709,74 +1351,800 @@
       void n.offsetWidth;
       n.style.animationName = '';
     });
-    renderEyebrow(active.querySelector('.slide-eyebrow'), CAMPAIGNS[i].eyebrow);
 
+    var idx = orden.indexOf(i);
     progEls.forEach(function (p, k) {
       p.classList.remove('run', 'done');
-      if (k < i) p.classList.add('done');
+      if (k < idx) p.classList.add('done');
     });
-    void progEls[i].offsetWidth;
-    progEls[i].classList.add('run');
+    if (progEls[idx]) {
+      void progEls[idx].offsetWidth;
+      progEls[idx].classList.add('run');
+    }
   }
 
   function nextSlide() {
-    ci = (ci + 1) % CAMPAIGNS.length;
-    showSlide(ci);
+    if (!orden.length) return;
+    pos = (pos + 1) % orden.length;
+    showSlide(orden[pos]);
   }
+
+  function arrancarRotacion() {
+    clearInterval(slideTimer);
+    slideTimer = setInterval(nextSlide, SLIDE_MS);
+  }
+
   buildCampaigns();
-  slideTimer = setInterval(nextSlide, SLIDE_MS);
+  arrancarRotacion();
 
   /* ── Flujo ──────────────────────────────────────────────────────────
-     Sin cambios respecto de la v1: mismos eventos, mismos nombres, misma
-     central del otro lado. */
+     El esqueleto es el de la v1: mismos eventos, mismos nombres, misma
+     central del otro lado. Lo que se sumó en el medio es el bot de triage.
+     Antes, elegir una causa que el tótem no sabía resolver escalaba directo
+     a un operador; ahora primero hay hasta 5 preguntas que el bot contesta
+     con el FAQ real de Aeropuertos Argentina (shared/faq.js), y recién si
+     eso no alcanza sale el assist_request de siempre. */
   document.getElementById('btnTap').addEventListener('click', function () { goto('causas'); });
 
   var AUTORRESUELVE = ['TelePASE'];
+  var MAX_PREGUNTAS = 5;   // el pedido fue "3 a 5"; 5 es el techo, no la meta
+  var triage = null;
+
   function elegirCausa(codigo, label) {
     currentSession = { id: AAChannel.newSessionId(), ubicacion: UBICACION, motivo: label, ts: Date.now() };
+    triage = null;
     if (AUTORRESUELVE.indexOf(codigo) !== -1) { runIA(label); return; }
+    var guion = AAFeatures.on('triage') ? AAFaq.triage[codigo] : null;
+    if (guion) { runTriage(codigo, label, guion); return; }
+    // Sin la feature de triage el recorrido es el de siempre — elegir la causa
+    // y esperar a un operador—, pero con el aviso de por medio: que la llamada
+    // arranque sola apenas se toca una causa era la parte que sorprendía.
+    pedirEscalado(function () { goto('causas'); });
+  }
+
+  /* Lo que viaja a la central. Los cuatro campos de la v1 (id, ubicacion,
+     motivo, ts) van intactos —la central los sigue leyendo igual— y se
+     suman dos opcionales. Ese agregado es la otra mitad del valor del
+     triage: si el bot no resolvió, el humano al menos arranca sabiendo qué
+     se preguntó y qué contestó la persona, en vez de empezar de cero. */
+  function payloadSesion() {
+    var t = AATicket.actual();
+    var hayLector = AAFeatures.on('lpr') || AAFeatures.on('qr');
+    return {
+      id: currentSession.id,
+      ubicacion: currentSession.ubicacion,
+      motivo: currentSession.motivo,
+      ts: currentSession.ts,
+      triage: triage ? triage.historial : [],
+      ticket: {
+        nro: t.nro,
+        // La patente sólo se sabe si algún lector la leyó. Sin las features
+        // premium el tótem no tiene de dónde sacarla, y mandar una igual
+        // sería mentirle al operador en la demo.
+        patente: hayLector ? t.patente : null,
+        ingreso: AATicket.hora(t.ingreso),
+        pago: AAFeatures.on('ada') ? AATicket.pago().estado : 'sin-datos',
+      },
+    };
+  }
+
+  function escalar() {
     goto('escala');
-    AAChannel.emit('assist_request', currentSession);
+    AAChannel.emit('assist_request', payloadSesion());
+  }
+
+  /* ── Confirmación antes de llamar ─────────────────────────────────────
+     Reportado mirando la demo: algunas opciones ("Otra cosa", "No pude")
+     abrían una llamada con una persona sin que en ningún lado dijera que eso
+     iba a pasar. Ahora toda escalada pasa por una pantalla que lo dice,
+     salvo la opción que ya es explícita —"prefiero hablar con una persona"—,
+     donde volver a preguntar sería tratar de distraída a la persona.
+
+     `volver` es a dónde se vuelve si contesta que no. Cada llamador sabe cuál
+     es su propio "atrás": el chat vuelve a ofrecer las opciones del paso en
+     el que estaba, y la lista de causas vuelve a la lista. */
+  var confirmarVolver = null;
+
+  function pedirEscalado(volver) {
+    confirmarVolver = volver || null;
+    AAVoice.stop();
+    goto('confirmar');
+  }
+
+  function confirmarEscalado(si) {
+    var volver = confirmarVolver;
+    confirmarVolver = null;
+    if (si) { escalar(); return; }
+    if (volver) { volver(); return; }
+    triage = null;
+    goto('reposo');
+  }
+
+  // Vuelve al chat y reofrece las opciones del paso donde estaba. No repite
+  // la pregunta: mostrarPaso ya tiene esa regla y acá vale igual.
+  function volverAlChat(pasoId) {
+    if (!triage) { goto('reposo'); return; }
+    goto('ia');
+    var paso = triage.guion.pasos[pasoId];
+    if (paso) mostrarOpciones(paso);
+  }
+
+  /* Cancelar mientras se espera al operador. Además de volver al reposo hay
+     que avisarle a la central: una cola con sesiones que ya nadie está
+     esperando es peor que no tener cola, porque el operador toma una y del
+     otro lado no hay nadie. */
+  function cancelarEscalado() {
+    if (currentSession) {
+      AAChannel.emit('assist_cancel', { sessionId: currentSession.id, motivo: 'cancelado-en-espera' });
+    }
+    currentSession = null;
+    triage = null;
+    goto('reposo');
+  }
+
+  // Cancelar la conversación con el bot. Cerrar el triage es parte del gesto:
+  // si queda vivo, sus callbacks pendientes siguen escribiendo en un chat que
+  // ya nadie mira, y el siguiente que abra el asistente se los encuentra.
+  function cancelarChat() {
+    triage = null;
+    iaToken++;
+    AAVoice.stop();
+    goto('reposo');
+  }
+
+  /* ── Burbujas del chat ───────────────────────────────────────────────
+     El scroll lo maneja .body-pad, no .chat: el chat es flex:1 y no
+     desborda nunca, así que scrollearlo a él no hacía nada. Con el triage
+     la conversación se hace larga y esto pasó a importar. */
+  function chatEl() { return document.getElementById('chat'); }
+  function scrollChat() {
+    var pad = document.querySelector('#ia .body-pad');
+    if (pad) pad.scrollTop = pad.scrollHeight;
+  }
+
+  // Envuelve un callback para que corra una sola vez, venga por donde venga.
+  // Lo usa el encadenado de abajo, que tiene dos disparadores posibles.
+  function unaVez(fn) {
+    var hecho = false;
+    return function () { if (hecho || !fn) return; hecho = true; fn(); };
+  }
+
+  // Puntitos de "está escribiendo", después la burbuja, después la voz.
+  // `fuente` marca las respuestas que salen textuales del FAQ oficial: el
+  // bot dice de dónde sacó lo que dice.
+  function burbujaBot(texto, cb, fuente) {
+    var chat = chatEl();
+    var typing = document.createElement('div');
+    typing.className = 'typing';
+    typing.innerHTML = '<span></span><span></span><span></span>';
+    chat.appendChild(typing);
+    scrollChat();
+    setTimeout(function () {
+      typing.remove();
+      if (fuente) {
+        var f = document.createElement('div');
+        f.className = 'bot-src';
+        f.textContent = AAI18n.t('bot.fuente');
+        chat.appendChild(f);
+      }
+      var b = document.createElement('div');
+      b.className = 'bubble bot';
+      b.textContent = texto;
+      chat.appendChild(b);
+      scrollChat();
+
+      var seguir = unaVez(cb);
+      // Sin voz, el ritmo lo marca la lectura: una frase larga necesita más
+      // tiempo en pantalla que una corta.
+      var lectura = 900 + Math.min(texto.length * 30, 2400);
+
+      if (AAVoice.isEnabled()) {
+        // Con la voz prendida, el mensaje siguiente espera a que TERMINE de
+        // hablar el anterior. Antes se encadenaba con un temporizador fijo, y
+        // como cada speak() arranca con un speechSynthesis.cancel(), el
+        // mensaje nuevo cortaba la locución del anterior por la mitad.
+        var arranco = false;
+        AAVoice.speak(texto, {
+          onStart: function () { arranco = true; },
+          onEnd: seguir,
+        });
+        // Si en ese plazo la síntesis ni siquiera arrancó, no va a arrancar
+        // (no hay voz instalada, el sistema la bloquea): se sigue al ritmo de
+        // lectura. Sin esto, una demo en una máquina sin voces se arrastra a
+        // casi diez segundos por mensaje y parece colgada.
+        setTimeout(function () { if (!arranco) seguir(); }, 1200 + lectura);
+        // Y si arrancó pero nunca avisa que terminó —pestaña en segundo plano,
+        // onend que no dispara— la conversación sigue igual. El plazo está
+        // calculado como un 20-25% por encima de lo que tarda realmente una
+        // locución en español a esta velocidad: lo bastante largo como para
+        // no cortar la voz, lo bastante corto como para que un cuelgue no se
+        // note tanto.
+        setTimeout(seguir, 2000 + texto.length * 70);
+      } else {
+        setTimeout(seguir, lectura);
+      }
+    }, 900);
+  }
+
+  function burbujaUsuario(texto) {
+    var b = document.createElement('div');
+    b.className = 'bubble user';
+    b.textContent = texto;
+    chatEl().appendChild(b);
+    scrollChat();
+  }
+
+  /* ── Motor de triage ─────────────────────────────────────────────────
+     El guión vive en shared/faq.js; acá está sólo cómo se recorre. La
+     separación es a propósito: cambiar una pregunta o sumar una causa no
+     debería obligar a tocar el tótem. */
+  /* El triage avanza con callbacks encadenados (los puntitos, la voz), así que
+     siempre hay algo pendiente en el aire. Si en el medio alguien cancela y
+     arranca otra causa, esos pendientes seguían corriendo: escribían sobre la
+     conversación nueva, o reventaban contra un triage ya nulo. Este envoltorio
+     los ata a SU conversación: si ya no es la misma, no hacen nada. */
+  function deTriage(fn) {
+    var mio = triage;
+    return function () { if (triage !== mio || !triage) return; fn(); };
+  }
+
+  function runTriage(codigo, label, guion) {
+    triage = { codigo: codigo, label: label, guion: guion, historial: [],
+               preguntas: 0, pasoActual: null, vistos: [] };
+    goto('ia');
+    chatEl().innerHTML = '';
+    burbujaBot(AAI18n.pick(guion.intro), deTriage(function () { mostrarPaso(guion.inicio); }));
+  }
+
+  function mostrarPaso(id) {
+    if (!triage) return;
+    var paso = triage.guion.pasos[id];
+    // Sin paso, o pasado el techo de preguntas, se escala. El techo existe
+    // para que el bot no se convierta en un laberinto: si en cinco preguntas
+    // no resolvió, no lo va a resolver en la sexta.
+    if (!paso || triage.preguntas >= MAX_PREGUNTAS) return escalarDesdeTriage();
+    triage.pasoActual = id;
+    // Volver a un paso que ya se preguntó NO lo vuelve a preguntar: alcanza
+    // con volver a ofrecer las opciones, que se explican solas. Repetir la
+    // frase metía la misma pregunta dos veces en el chat y empujaba las
+    // opciones fuera de la pantalla — que es justo lo que pasa cuando alguien
+    // pregunta algo al costado y después vuelve a lo suyo.
+    if (triage.vistos.indexOf(id) !== -1) { mostrarOpciones(paso); return; }
+    triage.vistos.push(id);
+    triage.preguntas++;
+    burbujaBot(AAI18n.pick(paso.q), deTriage(function () { mostrarOpciones(paso); }));
+  }
+
+  function mostrarOpciones(paso) {
+    if (!triage) return;
+    var chat = chatEl();
+    var cont = document.createElement('div');
+    cont.className = 'replies';
+    // Las opciones que dependen de una feature apagada no se muestran. Los
+    // guiones están escritos para que sigan teniendo sentido sin ellas: por
+    // eso "escanear el ticket acá" convive con "pagar por WhatsApp".
+    paso.opts
+      .filter(function (o) { return !o.requiere || AAFeatures.on(o.requiere); })
+      .forEach(function (o, i) {
+        var b = document.createElement('button');
+        b.className = 'reply' + (o.then === 'escalar' ? ' human' : '');
+        b.style.animationDelay = (i * 0.05) + 's';
+        b.innerHTML = '<span>' + AAI18n.pick(o.label) +
+          '</span><span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span>';
+        b.addEventListener('click', function () { elegirOpcion(o, paso); });
+        cont.appendChild(b);
+      });
+    chat.appendChild(cont);
+    scrollChat();
+  }
+
+  function elegirOpcion(o, paso) {
+    if (!triage) return;
+    var chips = chatEl().querySelector('.replies');
+    if (chips) chips.remove();
+    var etiqueta = AAI18n.pick(o.label);
+    burbujaUsuario(etiqueta);
+    // El historial va SIEMPRE en español: lo lee el operador de la central,
+    // que trabaja en español aunque el pasajero haya usado el tótem en inglés.
+    triage.historial.push({ q: AAFaq.texto(paso.q, null, 'es'), a: AAFaq.texto(o.label, null, 'es') });
+    AAVoice.stop();   // ya contestó: seguir leyendo la pregunta sobra
+    ejecutar(o);
+  }
+
+  function ejecutar(o) {
+    if (!triage) return;
+    var acc = o.then || '';
+
+    if (acc.indexOf('faq:') === 0) {
+      var e = AAFaq.get(acc.slice(4));
+      if (!e) return escalarDesdeTriage();
+      triage.historial.push({ q: AAFaq.texto(e, 'q', 'es'), a: AAFaq.texto(e, 'a', 'es') });
+      burbujaBot(AAFaq.texto(e, 'a', AAI18n.get()), deTriage(function () {
+        if (o.luego) ejecutar({ then: o.luego });
+        else escalarDesdeTriage();
+      }), true);
+      return;
+    }
+    if (acc.indexOf('sig:') === 0) return mostrarPaso(acc.slice(4));
+    if (acc === 'verificar') return verificarPago();
+    if (acc === 'escanear') return abrirEscaneo('triage');
+    if (acc === 'resolver') return resolverTriage(AAI18n.t('ok.resuelto'), AAI18n.t('ok.resuelto.s'));
+    // `directo` lo lleva sólo la opción que pide una persona con todas las
+    // letras (HUMANO, en shared/faq.js): ésa llama sin más trámite.
+    if (o.directo) return escalar();
+    return escalarDesdeTriage();
+  }
+
+  /* Consulta del pago. Sin el enganche con ADA prendido, el tótem no tiene
+     contra qué consultar — que es exactamente la situación de hoy y el
+     motivo por el que estos casos terminan sí o sí en un operador. Con el
+     enganche prendido, el mismo caso se cierra solo. Ese contraste es el
+     argumento central de la propuesta premium, así que conviene poder
+     mostrarlo prendiendo y apagando un toggle. */
+  function verificarPago() {
+    if (!triage) return;
+    /* Consultar el pago sin haber leído el ticket es adivinar: el sistema de
+       cobro se consulta POR ticket, y en la barrera nadie tipea un número de
+       trece dígitos. Si el lector de QR está disponible, primero se lee y
+       recién después se consulta — que es además el orden en el que la
+       persona espera que pase. Sin lector, la consulta sale igual: el tótem
+       usa el ticket del carril, que es lo que hoy tiene a mano. */
+    if (AAFeatures.on('qr') && !ticketEscaneado) {
+      burbujaBot(AAI18n.t('ver.escaneo'), deTriage(function () { abrirEscaneo('verificar'); }));
+      return;
+    }
+    hacerVerificacion();
+  }
+
+  function hacerVerificacion() {
+    if (!triage) return;
+    var paso = triage.pasoActual;
+    if (!AAFeatures.on('ada')) {
+      triage.historial.push({ q: 'Verificación de pago', a: 'El tótem no tiene enganche con el sistema de cobro' });
+      burbujaBot(AAI18n.t('ver.nodata'), deTriage(function () {
+        pedirEscalado(function () { volverAlChat(paso); });
+      }));
+      return;
+    }
+    var pago = AATicket.pago();
+    triage.historial.push({ q: 'Verificación de pago', a: 'Estado: ' + pago.estado + (pago.medio ? ' · ' + pago.medio : '') });
+
+    if (pago.estado === 'pagado') {
+      var msg = AAI18n.t('ver.ok')
+        .replace('{monto}', AATicket.pesos(pago.monto))
+        .replace('{medio}', pago.medio)
+        .replace('{hora}', AATicket.hora(pago.ts));
+      burbujaBot(msg, deTriage(function () {
+        resolverTriage(AAI18n.t('ok.pago'), AAI18n.t('ok.pago.s'));
+      }));
+      return;
+    }
+
+    var texto = pago.estado === 'vencido' ? AAI18n.t('ver.vencido') : AAI18n.t('ver.sin');
+    burbujaBot(texto, deTriage(function () {
+      // Cada guión decide a dónde cae cuando no hay pago. Si no previó ese
+      // camino, se escala: es preferible un operador a un bot que insiste.
+      if (triage.guion.pasos.sinpago) mostrarPaso('sinpago');
+      else escalarDesdeTriage();
+    }));
+  }
+
+  function resolverTriage(titulo, sub) {
+    showOk(titulo, sub);
+    triage = null;
+  }
+
+  function escalarDesdeTriage() {
+    if (!triage) return;
+    var paso = triage.pasoActual;
+    burbujaBot(AAI18n.t('bot.escalando'), deTriage(function () {
+      pedirEscalado(function () { volverAlChat(paso); });
+    }));
+  }
+
+  /* ── Resolución automática de TelePASE ───────────────────────────────
+     Es lo que la propuesta Simple llama "resolución automática por IA". No
+     pasa por el triage: la causa ya es lo bastante específica como para
+     actuar sin preguntar nada.
+
+     Lo que cambió: antes el bot decía "estoy revisando tu dispositivo" y
+     tres segundos después "ya lo validé", sin mostrar nada en el medio. Eso
+     en una demostración se lee como magia —y la primera pregunta de
+     cualquiera que la mire es "¿contra qué revisó?"—. Ahora enseña la
+     consulta: con qué dato la hizo (la patente), a qué sistema, y cuál de los
+     controles falló. Los tres controles salen de AATicket.telepase(), que es
+     mock como todo lo demás, pero con la forma que tendría la respuesta real.
+
+     `iaToken` ata los callbacks a ESTA conversación: cancelar en el medio y
+     abrir otra cosa dejaba a los pendientes de la anterior corriendo, que es
+     el mismo problema que `deTriage` resuelve del lado del triage. */
+  var iaToken = 0;
+
+  function fichaTelePase() {
+    var tp = AATicket.telepase();
+    var filas = [
+      { k: AAI18n.t('tp.adhesion'), v: AAI18n.t('tp.adhesion.v'), ok: true },
+      { k: AAI18n.t('tp.disp'), v: tp.dispositivo, ok: true },
+      { k: AAI18n.t('tp.lectura'), v: AAI18n.t('tp.lectura.v'), ok: false },
+      { k: AAI18n.t('tp.pago'), v: AAI18n.t('tp.pago.v'), ok: false },
+    ];
+    var html = '<span class="tp-t">' + AAI18n.t('tp.card') + ' · ' + tp.patente + '</span>';
+    filas.forEach(function (r) {
+      html += '<div class="tp-line ' + (r.ok ? 'ok' : 'warn') + '">' +
+        '<span class="m" aria-hidden="true">' + (r.ok ? '✓' : '!') + '</span>' +
+        '<span class="k">' + r.k + '</span>' +
+        '<span class="v">' + r.v + '</span></div>';
+    });
+    var card = document.createElement('div');
+    card.className = 'tp-card';
+    card.innerHTML = html;
+    chatEl().appendChild(card);
+    scrollChat();
   }
 
   function runIA(motivo) {
+    var mio = ++iaToken;
+    function vivo(fn) { return function () { if (mio !== iaToken) return; fn(); }; }
+
     goto('ia');
-    var chat = document.getElementById('chat');
-    chat.innerHTML = '';
-    var steps = [
-      'Hola. Veo que tenés un problema con TelePASE. Estoy revisando tu dispositivo.',
-      'Encontré tu adhesión, pero figura con un pago pendiente de validar.',
-      'Ya lo validé por vos. Probá avanzar hacia la barrera nuevamente.',
-    ];
-    var i = 0;
-    function next() {
-      if (i >= steps.length) {
-        setTimeout(function () {
-          showOk('¡Listo, ya podés salir!', 'Resolvimos tu caso automáticamente. Buen viaje.');
-        }, 900);
-        return;
-      }
-      var typing = document.createElement('div');
-      typing.className = 'typing';
-      typing.innerHTML = '<span></span><span></span><span></span>';
-      chat.appendChild(typing); chat.scrollTop = chat.scrollHeight;
-      setTimeout(function () {
-        typing.remove();
-        var b = document.createElement('div');
-        b.className = 'bubble bot';
-        b.textContent = steps[i];
-        chat.appendChild(b); chat.scrollTop = chat.scrollHeight;
-        decir(steps[i]);
-        i++; setTimeout(next, 1400);
-      }, 1000);
-    }
-    next();
+    chatEl().innerHTML = '';
+    var tp = AATicket.telepase();
+
+    burbujaBot(AAI18n.t('tp.consulta').replace('{patente}', tp.patente), vivo(function () {
+      fichaTelePase();
+      setTimeout(vivo(function () {
+        burbujaBot(AAI18n.t('tp.hallazgo'), vivo(function () {
+          burbujaBot(AAI18n.t('tp.resuelto'), vivo(function () {
+            setTimeout(vivo(function () {
+              showOk(AAI18n.t('ok.telepase'), AAI18n.t('ok.telepase.s'));
+            }), 800);
+          }));
+        }));
+      }), 750);
+    }));
   }
 
   function showOk(title, sub) {
     document.getElementById('okTitle').textContent = title;
     document.getElementById('okSub').textContent = sub;
     goto('ok');
+  }
+
+  /* ═══ LECTOR DE QR DEL TICKET (premium) ═══════════════════════════════
+     La detección real no corre: se abre la cámara, se anima el lector y a
+     los ~3 segundos aparece un resultado simulado. Es la misma filosofía
+     que la voz y la cámara del punto, que ya son mocks desde la v1.
+
+     La cámara sí se intenta de verdad. Con file:// el navegador la niega
+     —el origen es opaco, igual que le pasa al micrófono— y el visor cae al
+     fondo sintético sin romper nada; servida por HTTP desde el launch.json,
+     se ve la cámara real. En los dos casos el recorrido es idéntico, que es
+     lo que hace que no dependa de que la demo salga bien en vivo. */
+  var scanStream = null, scanTimers = [], scanVuelve = 'causas', sinCamara = false;
+  // ¿Ya se leyó el ticket en este recorrido? Lo mira la verificación de
+  // pago para no mandar a escanear dos veces lo mismo.
+  var ticketEscaneado = false;
+
+  function abrirCamara(video, alFallar) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (alFallar) alFallar(); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      .then(function (s) {
+        scanStream = s;
+        video.srcObject = s;
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      })
+      .catch(function () { if (alFallar) alFallar(); });
+  }
+
+  function soltarCamara() {
+    if (!scanStream) return;
+    scanStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+    scanStream = null;
+  }
+
+  function limpiarEscaneo() {
+    scanTimers.forEach(clearTimeout);
+    scanTimers = [];
+    soltarCamara();
+  }
+
+  function estadoScan(txt) { document.getElementById('scanState').textContent = txt; }
+
+  // `instantaneo` es el atajo del presentador: salta la espera y muestra el
+  // ticket ya leído. Existe para no depender de la iluminación de la sala.
+  function abrirEscaneo(origen, instantaneo) {
+    scanVuelve = origen || 'causas';
+    sinCamara = false;
+    var scr = document.getElementById('scan');
+    scr.classList.remove('leido');
+    // En modo verificación el lector no cobra: lee y sigue solo hacia la
+    // consulta del pago, así que su botón de pagar no corresponde.
+    scr.classList.toggle('verificando', scanVuelve === 'verificar');
+    document.getElementById('scanView').classList.remove('hit');
+    document.getElementById('btnPagar').disabled = false;
+    document.getElementById('btnPagar').textContent = AAI18n.t('scan.pagar');
+    estadoScan(AAI18n.t('scan.buscando'));
+    goto('scan');
+    abrirCamara(document.getElementById('scanVideo'), function () {
+      sinCamara = true;
+      if (!scr.classList.contains('leido')) estadoScan(AAI18n.t('scan.sin-camara'));
+    });
+    if (instantaneo) { ticketLeido(); return; }
+    scanTimers.push(setTimeout(function () { estadoScan(AAI18n.t('scan.leyendo')); }, 1500));
+    scanTimers.push(setTimeout(ticketLeido, 2900));
+  }
+
+  function ticketLeido() {
+    limpiarEscaneo();
+    var t = AATicket.actual();
+    var tar = AATicket.tarifa();
+    var hs = Math.floor(tar.minutos / 60), mm = tar.minutos % 60;
+
+    document.getElementById('tkNro').textContent = t.nro;
+    document.getElementById('tkIn').textContent = AATicket.hora(t.ingreso);
+    document.getElementById('tkDur').textContent = hs + ' h ' + mm + ' min';
+    document.getElementById('tkFull').textContent = AATicket.pesos(tar.monto);
+    document.getElementById('tkTotal').textContent = AATicket.pesos(tar.conDescuento);
+    document.getElementById('tkDesc').textContent =
+      Math.round(tar.descuento * 100) + '% ' + AAI18n.t('scan.desc');
+
+    document.getElementById('scanView').classList.add('hit');
+    estadoScan(AAI18n.t('scan.ok'));
+    document.getElementById('scan').classList.add('leido');
+    document.getElementById('scanTitle').textContent = AAI18n.t('scan.ok');
+    AAVoice.chime();
+    ticketEscaneado = true;
+
+    // Se leyó para poder consultar el pago: la lectura sigue sola. El respiro
+    // es para que el ticket llegue a verse — saltar en el mismo frame hace
+    // parecer que el lector no leyó nada.
+    if (scanVuelve === 'verificar') {
+      scanTimers.push(setTimeout(function () {
+        limpiarEscaneo();
+        goto('ia');
+        hacerVerificacion();
+      }, 1700));
+    }
+  }
+
+  /* ═══ PAGO (simulado) ═════════════════════════════════════════════════
+     El lector terminaba en "Pagar ahora" y saltaba directo a la pantalla de
+     listo: no había pago, había un botón. Eso en una demostración de cobro
+     es justo el paso que el cliente quiere ver.
+
+     Lo que se agregó es la FORMA del pago —elegir medio, esperar la
+     autorización, ver el comprobante—, no un cobro: no hay pasarela, no hay
+     dinero y la pantalla lo dice en su pie. El QR es decorativo y no
+     codifica nada; ponerle un QR que escanee a algún lado sería peor que no
+     tenerlo, porque alguien lo va a escanear.
+
+     El importe se congela al entrar: la tarifa se recalcula contra el reloj y
+     no puede cambiar entre que se elige el medio y se aprueba. */
+  var pagoTimers = [];
+  var pagoMonto = 0;
+
+  function pagarEscaneo() {
+    pagoMonto = AATicket.tarifa().conDescuento;
+    goto('pago');
+    pantallaMedioPago();
+  }
+
+  function limpiarPago() {
+    pagoTimers.forEach(clearTimeout);
+    pagoTimers = [];
+  }
+
+  function pantallaMedioPago() {
+    limpiarPago();
+    document.getElementById('pagoBack').style.display = '';
+    document.getElementById('pagoBody').innerHTML =
+      '<h1 class="aa-h1">' + AAI18n.t('pago.h1') + '</h1>' +
+      '<div class="pago-monto">' +
+        '<span>' + AAI18n.t('pago.sub') + '</span>' +
+        '<b>' + AATicket.pesos(pagoMonto) + '</b>' +
+      '</div>' +
+      medioBtn('tarjeta', IC_TARJETA) +
+      medioBtn('qr', IC_QR) +
+      '<p class="pago-nota">' + AAI18n.t('pago.simulado') + '</p>';
+
+    ['tarjeta', 'qr'].forEach(function (m) {
+      document.getElementById('pm-' + m).addEventListener('click', function () { procesarPago(m); });
+    });
+    decir(AAI18n.t('pago.h1'));
+  }
+
+  function medioBtn(id, ic) {
+    return '<button class="pago-medio" id="pm-' + id + '">' +
+      '<span class="ic" aria-hidden="true">' + ic + '</span>' +
+      '<span><strong>' + AAI18n.t('pago.' + id) + '</strong>' +
+      '<span class="d">' + AAI18n.t('pago.' + id + '.d') + '</span></span>' +
+      '<span class="mf-chev" aria-hidden="true"><i></i><i></i><i></i></span></button>';
+  }
+
+  var IC_TARJETA = '<svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5V9H3Zm0 3h18v4A2.5 2.5 0 0 1 18.5 18h-13A2.5 2.5 0 0 1 3 15.5Zm2.6 3.1h4v1.6h-4Z"/></svg>';
+  var IC_QR = '<svg viewBox="0 0 24 24"><path d="M3 3h7v7H3Zm2 2v3h3V5Zm-2 9h7v7H3Zm2 2v3h3v-3Zm9-13h7v7h-7Zm2 2v3h3V5Zm-2 9h2.6v2.6H14Zm4.4 0H21v2.6h-2.6ZM14 18.4h2.6V21H14Zm4.4 0H21V21h-2.6Z"/></svg>';
+
+  /* Retícula con pinta de QR. Es decorativa: los módulos salen de un
+     generador con semilla fija —así no titila entre repintados— y no
+     codifican nada. Los tres ojos van dibujados aparte porque son lo que
+     hace que se lea como un QR y no como ruido. */
+  function qrDecorativo() {
+    var N = 21, s = 4, out = '', semilla = 20260901;
+    function rnd() { semilla = (semilla * 1103515245 + 12345) & 0x7fffffff; return semilla / 0x7fffffff; }
+    function ojo(x, y) {
+      return '<rect x="' + x * s + '" y="' + y * s + '" width="' + s * 7 + '" height="' + s * 7 + '"/>' +
+        '<rect x="' + (x + 1) * s + '" y="' + (y + 1) * s + '" width="' + s * 5 + '" height="' + s * 5 + '" fill="#fff"/>' +
+        '<rect x="' + (x + 2) * s + '" y="' + (y + 2) * s + '" width="' + s * 3 + '" height="' + s * 3 + '"/>';
+    }
+    for (var y = 0; y < N; y++) {
+      for (var x = 0; x < N; x++) {
+        var enOjo = (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9);
+        if (enOjo || rnd() > .52) continue;
+        out += '<rect x="' + x * s + '" y="' + y * s + '" width="' + s + '" height="' + s + '"/>';
+      }
+    }
+    return '<svg viewBox="0 0 ' + N * s + ' ' + N * s + '" fill="var(--aa-ink)" aria-hidden="true">' +
+      out + ojo(0, 0) + ojo(N - 7, 0) + ojo(0, N - 7) + '</svg>';
+  }
+
+  function procesarPago(medio) {
+    limpiarPago();
+    var esQR = medio === 'qr';
+    document.getElementById('pagoBody').innerHTML =
+      '<div class="pago-proc">' +
+        (esQR ? '<div class="qr">' + qrDecorativo() + '</div>' : '<div class="tarjeta"></div>') +
+        '<p class="estado" id="pagoEstado">' + AAI18n.t(esQR ? 'pago.escanea' : 'pago.acerca') + '</p>' +
+        '<p class="ayuda">' + AATicket.pesos(pagoMonto) + ' · ' + AAI18n.t('pago.' + medio) + '</p>' +
+        '<div class="pago-dots" aria-hidden="true"><i></i><i></i><i></i></div>' +
+      '</div>' +
+      '<p class="pago-nota">' + AAI18n.t('pago.simulado') + '</p>';
+    decir(AAI18n.t(esQR ? 'pago.escanea' : 'pago.acerca'));
+
+    pagoTimers.push(setTimeout(function () {
+      var el = document.getElementById('pagoEstado');
+      if (el) el.textContent = AAI18n.t('pago.procesando');
+      document.getElementById('pagoBack').style.display = 'none';
+    }, 1800));
+
+    pagoTimers.push(setTimeout(function () {
+      // Queda pagado también para el lector de patente: si después se simula
+      // la llegada del auto, la barrera abre sola. Es la misma continuidad
+      // que tendría el sistema real.
+      AATicket.escenario('ada');
+      AAVoice.chime();
+      triage = null;
+      ticketEscaneado = false;
+      showOk(AAI18n.t('pago.aprobado'), AAI18n.t('ok.pago.s'));
+    }, 3600));
+  }
+
+  // Arrepentirse en el medio devuelve al ticket ya leído, no al principio.
+  function cancelarPago() {
+    limpiarPago();
+    goto('scan');
+  }
+
+  function cerrarEscaneo() {
+    limpiarEscaneo();
+    // Volver del lector no puede dejar al usuario en un chat sin opciones:
+    // se le vuelven a ofrecer las del paso en el que estaba.
+    if ((scanVuelve === 'triage' || scanVuelve === 'verificar') && triage) {
+      goto('ia');
+      var paso = triage.guion.pasos[triage.pasoActual];
+      if (paso) mostrarOpciones(paso);
+      return;
+    }
+    goto('causas');
+  }
+
+  /* ═══ LECTOR DE PATENTE (premium) ═════════════════════════════════════
+     Es lo que ya están desplegando aeropuertos reales: se lee la patente al
+     llegar a la barrera y el cobro sale solo, sin ticket físico. Acá además
+     cierra el círculo con ADA — si esa patente ya pagó por WhatsApp, la
+     barrera abre y el tótem no llega a intervenir.
+
+     El caso interesante para la propuesta no es ese, igual: es el del link
+     de pago vencido. Ahí ADA ya hizo lo que podía y el que queda trabado en
+     la barrera necesita exactamente esto. */
+  var lprTimers = [];
+
+  function simularLlegada() {
+    // Si el lector está apagado, se prende: el toggle se ve moverse en el
+    // panel, así que no es un cambio silencioso.
+    if (!AAFeatures.on('lpr')) AAFeatures.set('lpr', true);
+    lprTimers.forEach(clearTimeout);
+    lprTimers = [];
+
+    var ov = document.getElementById('lpr');
+    var plate = document.getElementById('lprPlate');
+    var view = document.getElementById('lprView');
+    plate.classList.add('reading');
+    view.classList.remove('hit');
+    document.getElementById('lprNro').textContent = 'AA 000 AA';
+    document.getElementById('lprRes').innerHTML = '';
+    document.getElementById('lprBtns').innerHTML = '';
+    ov.classList.add('on');
+    abrirCamara(document.getElementById('lprVideo'));
+
+    lprTimers.push(setTimeout(function () {
+      document.getElementById('lprNro').textContent = AATicket.patente();
+      plate.classList.remove('reading');
+      view.classList.add('hit');
+      AAVoice.chime();
+    }, 1900));
+
+    lprTimers.push(setTimeout(resultadoLpr, 2900));
+  }
+
+  function resultadoLpr() {
+    var res = document.getElementById('lprRes');
+    var btns = document.getElementById('lprBtns');
+    var pago = AAFeatures.on('ada') ? AATicket.pago() : null;
+    var ok = pago && pago.estado === 'pagado';
+
+    var titulo, sub, detalle = '';
+    if (!pago) {
+      // Patente leída pero sin nada contra qué cruzarla: el lector solo, sin
+      // el enganche, no resuelve el caso. Mostrarlo así es lo que justifica
+      // que el enganche sea su propio ítem de la propuesta.
+      titulo = AAI18n.t('lpr.nodata'); sub = AAI18n.t('lpr.nodata.s');
+    } else if (ok) {
+      titulo = AAI18n.t('lpr.ok'); sub = AAI18n.t('lpr.ok.s');
+      detalle = pago.medio + ' · ' + AATicket.pesos(pago.monto) + ' · ' + AATicket.hora(pago.ts);
+    } else if (pago.estado === 'vencido') {
+      titulo = AAI18n.t('lpr.vencido'); sub = AAI18n.t('lpr.vencido.s');
+      detalle = pago.medio + ' · ' + AATicket.hora(pago.ts);
+    } else {
+      titulo = AAI18n.t('lpr.impago'); sub = AAI18n.t('lpr.impago.s');
+    }
+
+    // La insignia dice qué pasa con la barrera y el titular dice por qué.
+    // Repetir el mismo texto en los dos —como estaba— gasta la línea más
+    // visible de la pantalla en no agregar nada.
+    res.innerHTML =
+      '<span class="badge ' + (ok ? 'ok' : 'warn') + '">' +
+        AAI18n.t(ok ? 'lpr.badge.ok' : 'lpr.badge.warn') + '</span>' +
+      '<h2>' + titulo + '</h2>' +
+      '<p>' + sub + '</p>' +
+      (detalle ? '<p style="font-size:12.5px;opacity:.6">' + detalle + '</p>' : '');
+
+    btns.innerHTML = '';
+    if (!ok) {
+      var b1 = document.createElement('button');
+      b1.className = 'aa-btn aa-btn-teal';
+      b1.textContent = AAI18n.t('lpr.resolver');
+      b1.addEventListener('click', function () {
+        cerrarLpr();
+        // Si además hay lector de QR, el camino corto es escanear el ticket.
+        if (AAFeatures.on('qr')) abrirEscaneo('causas');
+        else goto('causas');
+      });
+      btns.appendChild(b1);
+    }
+    var b2 = document.createElement('button');
+    b2.className = 'aa-btn aa-btn-outline';
+    b2.textContent = AAI18n.t('lpr.cerrar');
+    b2.addEventListener('click', cerrarLpr);
+    btns.appendChild(b2);
+
+    // Se lee en voz alta, pero el subtítulo queda detrás del overlay — igual
+    // que en la pantalla de pánico. Es deliberado: acá el texto ya está en
+    // cuerpo grande sobre la pantalla, que es justo lo que el subtítulo
+    // vendría a resolver, y encimarlo taparía los botones.
+    decir(titulo + '. ' + sub);
+
+    // Si el pago está verificado la barrera abre sola: la pantalla se
+    // despide sin que nadie toque nada, que es todo el punto.
+    if (ok) lprTimers.push(setTimeout(cerrarLpr, 6500));
+  }
+
+  function cerrarLpr() {
+    lprTimers.forEach(clearTimeout);
+    lprTimers = [];
+    soltarCamara();
+    document.getElementById('lpr').classList.remove('on');
+    AAVoice.stop();
   }
 
   /* ── Alerta de seguridad con mantener-presionado ────────────────────── */
@@ -825,25 +2193,67 @@
   /* Las locuciones van partidas en frases cortas y se encadenan. No es un
      detalle de estilo: cada frase es un subtítulo, y una frase larga ocupaba
      cuatro renglones que tapaban la botonera. Cortas entran en dos. */
+  /* Las locuciones también van traducidas: leer un texto en español con la
+     voz inglesa no se entiende, y era el agujero más obvio del multi-idioma. */
   var TEXTOS = {
-    reposo: [
-      'Bienvenido al tótem de Aeropuertos Argentina.',
-      'Recordá abonar tu ticket antes de salir.',
-      'Si la barrera no abre, tocá Necesito ayuda.',
-    ],
-    causas: [
-      '¿Qué te pasó? Elegí una opción.',
-      'Uno: problema con TelePASE.',
-      'Dos: no aboné el ticket.',
-      'Tres: pagué y la barrera no abre.',
-      'Cuatro: estadía prolongada.',
-      'Cinco: otra situación.',
-    ],
-    escala: [
-      'Te estamos conectando con un operador.',
-      'Quedate frente al tótem.',
-    ],
-    llamada: ['Estás en llamada con un operador.'],
+    reposo: {
+      es: [
+        'Bienvenido al tótem de Aeropuertos Argentina.',
+        'Recordá abonar tu ticket antes de salir.',
+        'Si la barrera no abre, tocá Necesito ayuda.',
+      ],
+      en: [
+        'Welcome to the Aeropuertos Argentina assistance kiosk.',
+        'Remember to pay your ticket before leaving.',
+        'If the barrier does not open, tap I need help.',
+      ],
+      pt: [
+        'Bem-vindo ao totem da Aeropuertos Argentina.',
+        'Lembre de pagar seu ticket antes de sair.',
+        'Se a cancela não abrir, toque em Preciso de ajuda.',
+      ],
+    },
+    causas: {
+      es: [
+        '¿Qué te pasó? Elegí una opción.',
+        'Uno: problema con TelePASE.',
+        'Dos: no aboné el ticket.',
+        'Tres: pagué y la barrera no abre.',
+        'Cuatro: estadía prolongada.',
+        'Cinco: otra situación.',
+      ],
+      en: [
+        'What happened? Choose an option.',
+        'One: TelePASE problem.',
+        'Two: I have not paid the ticket.',
+        'Three: I paid and the barrier will not open.',
+        'Four: extended stay.',
+        'Five: something else.',
+      ],
+      pt: [
+        'O que aconteceu? Escolha uma opção.',
+        'Um: problema com o TelePASE.',
+        'Dois: não paguei o ticket.',
+        'Três: paguei e a cancela não abre.',
+        'Quatro: estadia prolongada.',
+        'Cinco: outra situação.',
+      ],
+    },
+    escala: {
+      es: ['Te estamos conectando con un operador.', 'Quedate frente al tótem.'],
+      en: ['We are connecting you to an operator.', 'Please stay by the kiosk.'],
+      pt: ['Estamos conectando você a um operador.', 'Fique perto do totem.'],
+    },
+    llamada: {
+      es: ['Estás en llamada con un operador.'],
+      en: ['You are on a call with an operator.'],
+      pt: ['Você está em chamada com um operador.'],
+    },
+    scan: {
+      es: ['Acercá el ticket a la cámara.'],
+      en: ['Hold your ticket up to the camera.'],
+      pt: ['Aproxime o ticket da câmera.'],
+    },
     // ok: se arma con el texto real de la pantalla
     // ia: cada burbuja se lee al aparecer
   };
@@ -853,12 +2263,34 @@
   var orbs = [document.getElementById('orbChat'), document.getElementById('orbCaption')];
   var hideTimer = null;
 
+  /* Publica el alto real del subtítulo para que .body-pad reserve ese
+     espacio. Se mide en el frame siguiente, cuando el texto nuevo ya está
+     pintado: medirlo antes devuelve el alto de la frase anterior, que puede
+     tener un renglón menos. Y después se vuelve a pegar el chat al fondo,
+     porque el contenido se corrió. */
+  function ajustarEspacioCaption() {
+    // Se mide en el momento, sin esperar un frame: getBoundingClientRect
+    // fuerza el recálculo de layout de forma sincrónica, así que el alto ya
+    // corresponde al texto nuevo. Con requestAnimationFrame esto quedaba
+    // atado a que el navegador esté pintando — en una pestaña en segundo
+    // plano no dispara nunca y la reserva de espacio no llegaba a hacerse.
+    //
+    // getBoundingClientRect devuelve píxeles de la VENTANA, y en modo kiosco
+    // el marco está escalado: el número hay que devolverlo a la escala de la
+    // pantalla, que es donde se va a usar como padding.
+    var alto = caption.classList.contains('on')
+      ? Math.ceil(caption.getBoundingClientRect().height / escalaKiosco()) : 0;
+    document.getElementById('frame').style.setProperty('--caption-h', alto + 'px');
+    scrollChat();
+  }
+
   AAVoice.onCaption(function (text) {
     if (text) {
       clearTimeout(hideTimer);
       captionTxt.textContent = text;
       caption.classList.add('on');
       orbs.forEach(function (o) { o.classList.add('speaking'); });
+      ajustarEspacioCaption();
     } else {
       // Pequeña demora al ocultar: entre dos frases encadenadas el subtítulo
       // se vacía un instante, y sin esto parpadearía en cada corte.
@@ -866,6 +2298,7 @@
       hideTimer = setTimeout(function () {
         caption.classList.remove('on');
         orbs.forEach(function (o) { o.classList.remove('speaking'); });
+        ajustarEspacioCaption();
       }, 280);
     }
   });
@@ -877,7 +2310,9 @@
   function offsetPanel() {
     var marco = document.getElementById('frame').getBoundingClientRect();
     var panel = document.querySelector('.rp-stage').getBoundingClientRect();
-    return Math.max(0, Math.round(marco.bottom - panel.bottom));
+    // Mismo cuidado que en ajustarEspacioCaption: la resta sale en píxeles de
+    // la ventana y se aplica adentro del marco, que puede estar escalado.
+    return Math.max(0, Math.round((marco.bottom - panel.bottom) / escalaKiosco()));
   }
 
   // Encadena frases: cada una arranca cuando termina la anterior.
@@ -904,16 +2339,32 @@
       ]);
       return;
     }
-    if (TEXTOS[id]) decirSecuencia(TEXTOS[id]);
+    // Estas tres se leen del contenido en vivo: el número de lugares libres
+    // cambia solo, y el pago arma su pantalla desde el JS. Escribirlas en
+    // TEXTOS sería tener el mismo texto en dos lados.
+    if (id === 'ocupacion') {
+      decirSecuencia([
+        AAI18n.t('occ.h1'),
+        document.getElementById('occTotal').textContent + ' ' + AAI18n.t('occ.total') + '.',
+      ]);
+      return;
+    }
+    if (id === 'confirmar') {
+      decirSecuencia([AAI18n.t('conf.h1'), AAI18n.t('conf.p')]);
+      return;
+    }
+    if (id === 'pago') return;   // cada paso del pago se lee al construirse
+    if (TEXTOS[id]) decirSecuencia(AAI18n.pick(TEXTOS[id]));
   }
 
   var btnA11y = document.getElementById('btnA11y');
   btnA11y.addEventListener('click', function () {
     var on = btnA11y.getAttribute('aria-pressed') !== 'true';
     btnA11y.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btnA11y.setAttribute('aria-label', on
-      ? 'Desactivar modo accesible con voz y subtítulos'
-      : 'Activar modo accesible con voz y subtítulos');
+    // La etiqueta se guarda como clave, no como texto: así el cambio de
+    // idioma la reescribe sola junto con el resto de los data-i18n.
+    btnA11y.setAttribute('data-i18n-aria', on ? 'voz.off' : 'voz.on');
+    btnA11y.setAttribute('aria-label', AAI18n.t(on ? 'voz.off' : 'voz.on'));
     document.body.classList.toggle('a11y', on);
     AAVoice.setEnabled(on);
     if (on) {
@@ -921,6 +2372,105 @@
       var activa = document.querySelector('.screen.on');
       narrar(activa ? activa.id : 'reposo');
     }
+  });
+
+  /* ═══ MODO KIOSCO ═════════════════════════════════════════════════════
+     La carcasa del mueble sirve para leer las proporciones reales del tótem,
+     pero cuando la demo se muestra en una pantalla —o proyectada— lo que se
+     quiere ver es la pantalla y nada más. El botón saca el mueble y estira el
+     marco a todo el viewport, y de paso pide pantalla completa al navegador.
+
+     Va FUERA del marco a propósito, igual que el panel de demo: es control de
+     la presentación, no del producto, y no tiene por qué salir en una captura
+     de la pantalla del tótem. */
+  var btnKiosk = document.getElementById('btnKiosk');
+  var btnKioskTxt = document.getElementById('btnKioskTxt');
+
+  // La pantalla mide 480x800 y eso no se toca: en modo kiosco se agranda con
+  // un scale hasta donde entre, sin deformarse. Lo que sobra queda de fondo a
+  // los costados, que es lo que hace cualquier reproductor con un video
+  // vertical — y lo que ya hace el tótem de Galicia.
+  var ANCHO_PANTALLA = 480, ALTO_PANTALLA = 800;
+
+  function escalaKiosco() {
+    if (!document.body.classList.contains('kiosk-full')) return 1;
+    var v = parseFloat(document.getElementById('frame').style.getPropertyValue('--kiosk-scale'));
+    return (v && isFinite(v)) ? v : 1;
+  }
+
+  function ajustarEscalaKiosco() {
+    var marco = document.getElementById('frame');
+    if (!document.body.classList.contains('kiosk-full')) {
+      marco.style.removeProperty('--kiosk-scale');
+      return;
+    }
+    var k = Math.min(window.innerWidth / ANCHO_PANTALLA, window.innerHeight / ALTO_PANTALLA);
+    marco.style.setProperty('--kiosk-scale', k);
+  }
+
+  function setKiosk(on) {
+    document.body.classList.toggle('kiosk-full', on);
+    btnKiosk.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btnKioskTxt.textContent = on ? 'Salir de pantalla completa' : 'Pantalla completa';
+    ajustarEscalaKiosco();
+    reanclarCaption();
+  }
+
+  // El subtítulo se ancla al pie del panel de campañas: si el marco cambia de
+  // tamaño, la cuenta se rehace o la franja queda flotando.
+  function reanclarCaption() {
+    var activa = document.querySelector('.screen.on');
+    caption.style.bottom = (activa && activa.id === 'reposo') ? offsetPanel() + 'px' : '0px';
+    ajustarEspacioCaption();
+  }
+
+  /* Recalcular con el evento `resize` no alcanza: entrar y salir de pantalla
+     completa no lo dispara en todos los navegadores, y probándolo con el
+     viewport emulado quedó demostrado que se puede llegar a leer un tamaño
+     nuevo con la escala vieja — la pantalla termina más grande que la ventana.
+     Un ResizeObserver sobre el documento mira la CAJA, así que se entera de
+     cualquier cambio de tamaño venga de donde venga. El listener queda como
+     respaldo para navegadores sin ResizeObserver. */
+  function recalcularKiosco() {
+    ajustarEscalaKiosco();
+    reanclarCaption();
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(recalcularKiosco).observe(document.documentElement);
+  }
+  window.addEventListener('resize', recalcularKiosco);
+
+  btnKiosk.addEventListener('click', function () {
+    var on = !document.body.classList.contains('kiosk-full');
+    setKiosk(on);
+    // La pantalla completa del navegador es un extra: si la niega —o si el
+    // navegador no la tiene— el modo kiosco funciona igual, sólo que con la
+    // barra de direcciones a la vista.
+    // La promesa se atrapa aparte del try: si el navegador la RECHAZA —pantalla
+    // completa denegada por política, o sin gesto de usuario— el try no ve
+    // nada y queda un unhandled rejection en consola. Mismo patrón que el
+    // video.play() del lector.
+    try {
+      var p = null;
+      if (on && !document.fullscreenElement) p = document.documentElement.requestFullscreen();
+      else if (!on && document.fullscreenElement) p = document.exitFullscreen();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  });
+
+  // Salir con Escape es un gesto del navegador y no pasa por el botón: sin
+  // esto el marco quedaba a pantalla completa dentro de una ventana normal.
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement && document.body.classList.contains('kiosk-full')) setKiosk(false);
+  });
+
+  // Atajo de teclado. En estas pantallas no se escribe, así que una letra
+  // sola es seguro — igual se respeta cualquier campo de texto que aparezca.
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    var n = (e.target && e.target.tagName) || '';
+    if (n === 'INPUT' || n === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+    if (e.key === 'k' || e.key === 'K') btnKiosk.click();
   });
 
   /* ── Onda al presionar las opciones ─────────────────────────────────── */
@@ -938,6 +2488,87 @@
     });
   });
 
+  /* ═══ IDIOMA (premium) ════════════════════════════════════════════════
+     El selector se arma desde los idiomas que declara shared/i18n.js, no
+     desde el HTML: sumar uno cuarto no debería obligar a tocar el tótem. */
+  var NOMBRE_LANG = { es: 'ES', en: 'EN', pt: 'PT' };
+  function renderLang() {
+    var cont = document.getElementById('langSw');
+    cont.innerHTML = '';
+    AAI18n.langs.forEach(function (l) {
+      var b = document.createElement('button');
+      b.textContent = NOMBRE_LANG[l] || l.toUpperCase();
+      b.setAttribute('aria-pressed', AAI18n.get() === l ? 'true' : 'false');
+      b.addEventListener('click', function () { AAI18n.set(l); });
+      cont.appendChild(b);
+    });
+  }
+  renderLang();
+
+  AAI18n.onChange(function () {
+    renderLang();
+    // La campaña visible se rehace en el acto: esperar hasta cinco segundos
+    // para ver el cambio de idioma parecería que el botón no funcionó.
+    showSlide(orden[pos]);
+    // Y si la voz está prendida, se relee la pantalla actual en el idioma nuevo.
+    var activa = document.querySelector('.screen.on');
+    if (AAVoice.isEnabled() && activa) { AAVoice.stop(); narrar(activa.id); }
+  });
+
+  /* ═══ REACCIÓN A LOS TOGGLES ══════════════════════════════════════════
+     Apagar una feature no puede dejar al usuario parado en una pantalla que
+     esa feature acaba de dejar de justificar. */
+  AAFeatures.onChange(function (id, val) {
+    // Apagar la ocupación con su pantalla abierta la deja sin forma de
+    // volver a entrar y sin motivo para seguir ahí.
+    if (id === 'ocupacion' && !val && document.querySelector('#ocupacion.on')) goto('reposo');
+    // Sin multi-idioma el selector desaparece: dejar la pantalla en inglés y
+    // sacarle la forma de volver sería peor que no tener la feature.
+    if (id === 'i18n' && !val) AAI18n.set('es');
+    if (id === 'qr' && !val && document.querySelector('#scan.on')) { limpiarEscaneo(); goto('causas'); }
+    if (id === 'lpr' && !val) cerrarLpr();
+  });
+
+  /* ═══ ACCIONES DEL PANEL DE DEMO ══════════════════════════════════════
+     El presentador maneja el guión: qué auto llega y qué pasó con su pago.
+     Los atajos existen para no depender de que las animaciones salgan bien
+     en el momento — un lector que tarda tres segundos en vivo es eterno. */
+  [['ada', 'Ya pagó por WhatsApp (ADA)'],
+   ['vencido', 'Su link de pago venció'],
+   ['impago', 'Nunca pagó']].forEach(function (e) {
+    AAFeatures.addAction({
+      grupo: 'Escenario del auto en la barrera',
+      label: e[1],
+      run: function () { AATicket.escenario(e[0]); },
+      activo: function () { return AATicket.escenarioActual() === e[0]; },
+    });
+  });
+
+  AAFeatures.addAction({
+    grupo: 'Atajos', label: 'Simular llegada de auto al carril', run: simularLlegada,
+  });
+  AAFeatures.addAction({
+    grupo: 'Atajos', label: 'Forzar lectura del ticket',
+    run: function () {
+      if (!AAFeatures.on('qr')) AAFeatures.set('qr', true);
+      abrirEscaneo('causas', true);
+    },
+  });
+  AAFeatures.addAction({
+    grupo: 'Atajos', label: 'Volver al reposo',
+    run: function () {
+      cerrarLpr();
+      limpiarEscaneo();
+      limpiarPago();
+      triage = null;
+      iaToken++;
+      ticketEscaneado = false;
+      confirmarVolver = null;
+      document.getElementById('panic-ok').classList.remove('on');
+      goto('reposo');
+    },
+  });
+
   /* ── Eventos de la central (idénticos a la v1) ─────────────────────── */
   var waveInterval = null;
   AAChannel.on('assist_accept', function (p) {
@@ -949,17 +2580,84 @@
     var wf = document.getElementById('waveform');
     wf.innerHTML = '';
     for (var i = 0; i < 24; i++) wf.appendChild(document.createElement('span'));
+    // Canal de voz real: el tótem atiende, la central llama.
+    AARTC.iniciar(p.sessionId, 'totem');
+    arrancarOnda(wf);
+  });
+
+  /* ── Onda de la llamada ─────────────────────────────────────────────
+     Con audio real dibuja el espectro de lo que está sonando; sin él (sin
+     micrófono, o abierto con file://) vuelve al movimiento simulado de
+     siempre, para que la pantalla no quede muerta. */
+  var ondaRAF = null, ondaUltimo = 0;
+  function arrancarOnda(wf) {
+    pararOnda();
+    var barras = [].slice.call(wf.querySelectorAll('span'));
+    function pintar(t) {
+      // El tótem dibuja su PROPIO micrófono. Es lo que le contesta a la
+      // persona la primera duda que aparece en cualquier llamada: si del
+      // otro lado la están escuchando.
+      var esp = AARTC.espectro(barras.length, false);
+      if (esp) {
+        wf.classList.add('live');
+        barras.forEach(function (b, i) { b.style.height = Math.round(6 + esp[i] * 38) + 'px'; });
+      } else if (t - ondaUltimo > 550) {
+        // Sin audio real se conserva el movimiento simulado de siempre, a su
+        // mismo ritmo, pero adentro de este bucle y no con un intervalo
+        // aparte: dos escritores sobre las mismas barras se pisan, y el
+        // micrófono puede llegar en cualquier momento (getUserMedia es
+        // asíncrono y el permiso lo da una persona).
+        ondaUltimo = t;
+        wf.classList.remove('live');
+        barras.forEach(function (s) {
+          s.style.height = (8 + Math.random() * 34) + 'px';
+          s.style.animationDuration = (.6 + Math.random() * .6) + 's';
+        });
+      }
+      ondaRAF = requestAnimationFrame(pintar);
+    }
+    ondaRAF = requestAnimationFrame(pintar);
+  }
+  function pararOnda() {
+    if (ondaRAF) { cancelAnimationFrame(ondaRAF); ondaRAF = null; }
     clearInterval(waveInterval);
-    waveInterval = setInterval(function () {
-      wf.querySelectorAll('span').forEach(function (s) {
-        s.style.height = (8 + Math.random() * 34) + 'px';
-        s.style.animationDuration = (.6 + Math.random() * .6) + 's';
-      });
-    }, 550);
+  }
+
+  function cortarLlamada() {
+    // Cortar de este lado tiene que sacar la sesión de la central: si no, el
+    // operador se queda en una llamada con nadie y con un caso que tipificar.
+    if (currentSession) {
+      AAChannel.emit('assist_cancel', { sessionId: currentSession.id, motivo: 'cortada-en-el-totem' });
+    }
+    currentSession = null;
+    AARTC.colgar();
+    pararOnda();
+    goto('reposo');
+  }
+
+  // Estado de la llamada en texto. Que diga cuándo el audio es real y cuándo
+  // no es la diferencia entre "no me escucha" y "está simulado".
+  AARTC.onEstado(function (e) {
+    var el = document.getElementById('opStatus');
+    if (!el) return;
+    var clave = { 'pidiendo-mic': 'llamada.mic', 'conectando': 'llamada.conectando',
+                  'en-linea': 'llamada.enlinea', 'sin-mic': 'llamada.simulada',
+                  'cortado': 'llamada.cortado' }[e];
+    if (!clave) { el.setAttribute('data-i18n', 'llamada.estado'); el.textContent = AAI18n.t('llamada.estado'); return; }
+    el.setAttribute('data-i18n', clave);
+    el.textContent = AAI18n.t(clave);
+  });
+
+  var btnMute = document.getElementById('btnMute');
+  btnMute.addEventListener('click', function () {
+    var m = AARTC.setMute(!AARTC.isMuted());
+    btnMute.setAttribute('aria-pressed', m ? 'true' : 'false');
+    btnMute.classList.toggle('off', m);
   });
   AAChannel.on('assist_close', function (p) {
     if (!currentSession || p.sessionId !== currentSession.id) return;
-    clearInterval(waveInterval);
+    AARTC.colgar();
+    pararOnda();
     showOk('Caso resuelto', 'El operador cerró tu consulta: ' + (p.causa || 'atendida') + '. Buen viaje.');
     currentSession = null;
   });

@@ -6,7 +6,17 @@
 //   assist_request  { sessionId, ubicacion, motivo, timestamp }  tótem → central
 //   assist_accept   { sessionId, operador }                       central → tótem
 //   assist_close    { sessionId, causa, resolucion }               central → tótem
+//   assist_cancel   { sessionId, motivo }                          tótem → central
 //   panic           { sessionId, ubicacion, timestamp }            tótem → central
+//
+// Y tres de señalización del canal de voz (shared/rtc.js). No son eventos de
+// negocio: son lo que WebRTC necesita para que las dos puntas se pongan de
+// acuerdo antes de hablar. Viajan por acá porque en producción también viajan
+// por el bus de mensajería — es el rol que cumple un servidor de señalización.
+//
+//   rtc_offer       { sessionId, sdp }                  central → tótem
+//   rtc_answer      { sessionId, sdp }                  tótem → central
+//   rtc_ice         { sessionId, rol, candidate }       en las dos direcciones
 //
 (function () {
   var bc = new BroadcastChannel('aa-demo');

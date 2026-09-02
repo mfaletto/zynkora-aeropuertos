@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "totem-demo",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8791"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["demo-server.js"],
       "port": 8791
     }
   ]

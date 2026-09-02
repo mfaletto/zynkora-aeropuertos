@@ -53,6 +53,32 @@
     text-transform:uppercase;color:var(--card-tint)}
 
   .note{margin:32px auto 0;font-size:13px;color:rgba(255,255,255,.5);max-width:460px;line-height:1.55}
+  /* Bloque de red: sólo aparece cuando demo-server.js está corriendo, o sea
+     cuando la demo se está probando en dos máquinas. Con el server de siempre
+     queda invisible y el landing se ve exactamente igual que antes. */
+  .red{margin:14px auto 0;font-size:13px;max-width:460px;line-height:1.55;color:rgba(255,255,255,.62)}
+  .red .pt{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--aa-teal);margin-right:7px;vertical-align:middle}
+  .red code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#fff;background:rgba(255,255,255,.09);padding:2px 7px;border-radius:5px;white-space:nowrap}
+
+  /* ── Control de la demo ────────────────────────────────────────────────
+     El landing es NUESTRA pantalla, no la del cliente: es el único lugar del
+     proyecto donde el control de la presentación puede estar a la vista. En
+     el tótem y en la central el mismo panel está escondido detrás de un
+     gesto, porque ahí sí lo ve el cliente. Acá se elige la propuesta antes de
+     abrir las pantallas, y el estado viaja solo a las dos. */
+  .modo{margin:34px auto 0;max-width:460px;padding:18px 20px;border-radius:16px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)}
+  .modo .lbl{font-family:var(--font-body);font-weight:700;font-size:10.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--aa-teal-t60);margin:0 0 12px}
+  .modo .btns{display:flex;gap:10px}
+  .modo button{flex:1;font-family:var(--font-display);font-weight:600;font-size:15px;
+    padding:11px 0;border-radius:11px;cursor:pointer;color:#fff;
+    background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.2);
+    transition:background var(--dur-fast),border-color var(--dur-fast)}
+  .modo button:hover{border-color:var(--aa-teal)}
+  .modo button[aria-pressed="true"]{background:var(--aa-teal);border-color:var(--aa-teal-t60)}
+  .modo .hint{margin:12px 0 0;font-size:12px;color:rgba(255,255,255,.5);line-height:1.5}
+  .modo .hint b{color:rgba(255,255,255,.8);font-weight:700}
 </style>
 </head>
 <body>
@@ -96,7 +122,60 @@
     </a>
   </div>
 
-  <p class="note">Las dos pantallas se comunican en vivo entre sí, en el mismo navegador. Escalá un caso desde el tótem y aparece en la cola de la central al instante.</p>
+  <div class="modo">
+    <p class="lbl">Modo de la demo</p>
+    <div class="btns">
+      <button id="mSimple" aria-pressed="true">Simple</button>
+      <button id="mPremium" aria-pressed="false">Premium</button>
+    </div>
+    <p class="hint">Se aplica a las dos pantallas, incluso a las que ya estén abiertas. Adentro del tótem y de la central el panel completo —función por función, escenarios y atajos— se abre con <b>F2</b>.</p>
+  </div>
+
+  <p class="note" id="nota">Las dos pantallas se comunican en vivo entre sí, en el mismo navegador. Escalá un caso desde el tótem y aparece en la cola de la central al instante.</p>
+  <p class="red" id="red" hidden></p>
 </div>
+
+<!-- net.js va antes que features.js: espeja el canal de los toggles por la
+     red local, así el preset elegido acá llega también a la otra PC. -->
+<script src="shared/net.js"></script>
+<script src="shared/features.js"></script>
+<script>
+  // El landing no tiene funciones propias que prender: lo único que hace es
+  // fijar la propuesta con la que van a arrancar las otras dos pantallas.
+  var mS = document.getElementById('mSimple');
+  var mP = document.getElementById('mPremium');
+  function pintarModo(nombre) {
+    mS.setAttribute('aria-pressed', nombre === 'simple' ? 'true' : 'false');
+    mP.setAttribute('aria-pressed', nombre === 'premium' ? 'true' : 'false');
+  }
+  mS.addEventListener('click', function () { AAFeatures.preset('simple'); pintarModo('simple'); });
+  mP.addEventListener('click', function () { AAFeatures.preset('premium'); pintarModo('premium'); });
+  // Si otra pestaña cambia el modo, este selector lo acompaña.
+  AAFeatures.onChange(function () {
+    pintarModo(AAFeatures.on('lpr') ? 'premium' : 'simple');
+  });
+
+  /* ── Estado del bus por red local ───────────────────────────────────
+     Sólo tiene sentido mostrarlo acá: el landing es nuestra pantalla y no
+     la del cliente, igual que el selector Simple/Premium. Si el bus está
+     cruzando la red, además se muestra la dirección que hay que tipear en
+     la otra PC — servido desde localhost la página no puede deducirla, así
+     que la pide al servidor. */
+  var red = document.getElementById('red');
+  var nota = document.getElementById('nota');
+
+  if (window.AANet) {
+    AANet.onEstado(function (enLinea) {
+      if (!enLinea) { red.hidden = true; return; }
+      nota.textContent = 'Las dos pantallas se comunican en vivo entre sí. Escalá un caso desde el tótem y aparece en la cola de la central al instante.';
+      red.hidden = false;
+      red.innerHTML = '<span class="pt"></span>Bus por red local activo: el tótem y la central pueden estar en máquinas distintas.';
+      fetch('/_info').then(function (r) { return r.json(); }).then(function (i) {
+        if (!i.https) return;
+        red.innerHTML += ' Desde la otra PC, <code>https://' + i.ip + ':' + i.https + '</code>';
+      }).catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>

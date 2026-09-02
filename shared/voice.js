@@ -34,22 +34,27 @@
     }
   }
 
-  function pickVoice() {
+  // `etiqueta` es un código completo tipo 'es-AR', 'en-US', 'pt-BR'. Se busca
+  // primero la variante exacta y después cualquier voz del mismo idioma. El
+  // parámetro existe por el multi-idioma del tótem: sin esto, el tótem leía
+  // el inglés y el portugués con una voz española y no se entendía nada.
+  function pickVoice(etiqueta) {
     if (!voices.length) refreshVoices();
+    var full = (etiqueta || 'es-AR').toLowerCase();
+    var corto = full.split('-')[0];
     var i, v;
-    // Preferimos una voz rioplatense; si no hay, cualquier español.
     for (i = 0; i < voices.length; i++) {
       v = voices[i];
-      if (v.lang && v.lang.toLowerCase().indexOf('es-ar') === 0) return v;
+      if (v.lang && v.lang.toLowerCase().indexOf(full) === 0) return v;
     }
     for (i = 0; i < voices.length; i++) {
       v = voices[i];
-      if (v.lang && v.lang.toLowerCase().indexOf('es') === 0 &&
+      if (v.lang && v.lang.toLowerCase().indexOf(corto) === 0 &&
           v.name.toLowerCase().indexOf('female') !== -1) return v;
     }
     for (i = 0; i < voices.length; i++) {
       v = voices[i];
-      if (v.lang && v.lang.toLowerCase().indexOf('es') === 0) return v;
+      if (v.lang && v.lang.toLowerCase().indexOf(corto) === 0) return v;
     }
     return null;
   }
@@ -88,12 +93,13 @@
 
     window.speechSynthesis.cancel();
     var utt = new SpeechSynthesisUtterance(text);
-    utt.lang = opts.lang || 'es-AR';
+    // Si la página no pasa idioma, se usa el que tenga activo el tótem.
+    utt.lang = opts.lang || (window.AAI18n ? window.AAI18n.voz() : 'es-AR');
     utt.rate = opts.rate || 0.95;
     utt.pitch = opts.pitch || 1.02;
     utt.volume = opts.volume === undefined ? 1 : opts.volume;
 
-    var v = pickVoice();
+    var v = pickVoice(utt.lang);
     if (v) utt.voice = v;
 
     utt.onstart = function () {

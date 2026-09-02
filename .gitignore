@@ -5,3 +5,7 @@ Thumbs.db
 # al mismo remoto. Commitearlo genera un gitlink roto (sin .gitmodules) o
 # duplica el proyecto dentro de sí mismo. Se ignora hasta decidir cuál queda.
 zynkora-aeropuertos/
+
+# Certificado autofirmado que genera demo-server.js para el HTTPS de la LAN.
+# Se regenera solo, y lleva la IP de la máquina adentro: no va al repo.
+certs/
