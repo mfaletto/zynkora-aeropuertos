@@ -37,7 +37,7 @@ shared/
     logo-aa.jpg          → original del cliente (JPEG, fondo blanco). Fuente, ya no se usa en pantalla
     logo-aa.png          → lockup completo con canal alfa ← el que usan todas las pantallas
     logo-aa-mark.png     → solo el isotipo, con alfa (marca de agua y espacios chicos)
-audios-branding/     → material crudo que mandó el cliente (audio transcripto + manual de marca)
+audios-branding/     → manual de marca que mandó el cliente (4 imágenes)
 ```
 
 Los dos PNG se derivaron del JPEG original: se usa la luminancia como canal
@@ -60,8 +60,10 @@ el bug de fuente: servido por HTTP o abierto por doble clic, Kanit carga bien.
 
 ## Material de marca recibido (carpeta `audios-branding/`)
 
-Cuatro imágenes del manual de marca oficial + un audio de feedback (está dos
-veces, `.ogg.txt` y `.ogg (1).txt`, mismo contenido — es un duplicado).
+Cuatro imágenes del manual de marca oficial. La transcripción del audio de
+feedback del cliente estaba acá y **se borró del repo el 02/09/2026**: es una
+nota de voz de una persona y el repositorio es público. Lo que decía está
+volcado ítem por ítem más abajo, que es lo que hace falta para trabajar.
 
 | Archivo | Qué trae |
 |---|---|
@@ -157,7 +159,7 @@ texto limpio como placeholder, no un logo aproximado.
 
 ## Feedback del cliente en audio (14/08) — estado ítem por ítem
 
-Transcripción en `audios-branding/WhatsApp Audio 2026-08-14 at 15.39.43.ogg.txt`.
+La transcripción ya no está en el repo (ver arriba). Esto es lo que pedía:
 
 | Pedido | Estado |
 |---|---|
