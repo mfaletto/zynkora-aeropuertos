@@ -61,9 +61,14 @@
       desc: 'Si la patente ya pagó por WhatsApp, la barrera abre sola.',
     },
     {
-      id: 'ocupacion', tier: 'premium', on: false,
+      // Arranca PRENDIDA, a diferencia del resto de las premium: desde que
+      // las campañas se mudaron al atractor, este es el contenido del panel
+      // central del reposo. Apagada, ese panel queda en marca sola — que
+      // sigue siendo un estado válido para contar el salto Simple→Premium,
+      // pero no puede ser el estado en que se abre la demo.
+      id: 'ocupacion', tier: 'premium', on: true,
       label: 'Señalética de ocupación',
-      desc: 'Lugares libres por nivel, en tiempo real, en el reposo.',
+      desc: 'Lugares libres por nivel, en tiempo real, en el centro del reposo.',
     },
     {
       id: 'predict', tier: 'premium', on: false,

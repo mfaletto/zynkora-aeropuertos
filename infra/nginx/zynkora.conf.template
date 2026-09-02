@@ -1,0 +1,40 @@
+# Nginx de Zynkora Aeropuertos (producción, sitio estático).
+# La imagen oficial de nginx expande ${DOMAIN} con envsubst (variable del compose)
+# y respeta las variables propias de nginx ($host, $http_upgrade, etc.).
+
+# HTTP: solo para el challenge de Let's Encrypt y redirección a HTTPS.
+server {
+    listen 80;
+    server_name ${DOMAIN};
+
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+# HTTPS: sirve los estáticos (tótem + central + shared).
+server {
+    listen 443 ssl;
+    server_name ${DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+
+    # Raíz = repo. Así /totem, /central y /shared resuelven igual que en local
+    # (los frontends piden ../shared/...).
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Cache-busting de los estáticos de la app: el navegador SÍ puede cachearlos,
+    # pero DEBE revalidar con el server antes de usarlos (ETag/Last-Modified → 304
+    # si no cambió; baja lo nuevo al instante tras un deploy, sin "hard refresh").
+    #
+    # OJO: incluye .jsx a propósito. Si la app compila JSX en el browser
+    # (<script type="text/babel" src="algo.jsx">), sin esto el navegador cachea
+    # el .jsx y muestra versiones viejas tras un deploy (bug que pasó en galicia).
+    location ~* \.(?:html|js|jsx|css)$ {
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
+    location / { try_files $uri $uri/ =404; }
+}

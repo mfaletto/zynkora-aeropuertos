@@ -274,6 +274,11 @@
                       persona ya pidió hablar con alguien y volver a
                       preguntárselo sería tratarla de distraída.
        'escanear'   → abre el lector de QR (sólo si la feature está prendida)
+       'patente'    → pide la patente con el teclado en pantalla. Es la otra
+                      mitad de 'escanear': identifican el mismo vehículo por
+                      caminos distintos. Va SIN `requiere`, así que en la
+                      propuesta Simple —sin lector de QR— es la que queda, y
+                      en Premium las dos conviven.
        'verificar'  → consulta el pago del ticket (enganche con ADA)
      ═══════════════════════════════════════════════════════════════════════ */
 
@@ -302,6 +307,10 @@
           },
           opts: [
             { label: { es: 'Sí, lo tengo', en: 'Yes, I have it', pt: 'Sim, estou com ele' }, then: 'sig:como' },
+            // Sin el ticket, antes la única salida era un operador. La patente
+            // identifica el mismo vehículo: preguntar por el ticket sin ofrecer
+            // el otro camino es mandar a llamar por algo que el tótem resuelve.
+            { label: { es: 'No lo tengo, buscalo con mi patente', en: "I don't have it, find it by my plate", pt: 'Não tenho, busque pela minha placa' }, then: 'patente' },
             { label: { es: 'No lo encuentro, necesito ayuda', en: "I can't find it, I need help", pt: 'Não encontro, preciso de ajuda' }, then: 'escalar' },
           ],
         },
@@ -313,6 +322,7 @@
           },
           opts: [
             { label: { es: 'Escanear el ticket acá', en: 'Scan my ticket here', pt: 'Escanear o ticket aqui' }, then: 'escanear', requiere: 'qr' },
+            { label: { es: 'Ingresar mi patente', en: 'Enter my plate number', pt: 'Digitar minha placa' }, then: 'patente' },
             { label: { es: 'Pagar por WhatsApp', en: 'Pay via WhatsApp', pt: 'Pagar pelo WhatsApp' }, then: 'faq:pago-whatsapp', luego: 'sig:cierre' },
             { label: { es: '¿Cuánto me van a cobrar?', en: 'How much will I be charged?', pt: 'Quanto vou pagar?' }, then: 'faq:cortesia-15', luego: 'sig:como' },
             HUMANO,
@@ -366,6 +376,7 @@
           },
           opts: [
             { label: { es: 'Escanear el ticket acá', en: 'Scan my ticket here', pt: 'Escanear o ticket aqui' }, then: 'escanear', requiere: 'qr' },
+            { label: { es: 'Ingresar mi patente', en: 'Enter my plate number', pt: 'Digitar minha placa' }, then: 'patente' },
             { label: { es: '¿Cuánto tiempo tengo para salir?', en: 'How long do I have to exit?', pt: 'Quanto tempo tenho para sair?' }, then: 'faq:tolerancia-salida', luego: 'sig:sinpago' },
             HUMANO,
           ],
@@ -402,6 +413,7 @@
           },
           opts: [
             { label: { es: 'Escanear el ticket acá', en: 'Scan my ticket here', pt: 'Escanear o ticket aqui' }, then: 'escanear', requiere: 'qr' },
+            { label: { es: 'Ingresar mi patente', en: 'Enter my plate number', pt: 'Digitar minha placa' }, then: 'patente' },
             { label: { es: 'Ya la aboné', en: 'Already paid it', pt: 'Já paguei' }, then: 'verificar' },
             HUMANO,
           ],

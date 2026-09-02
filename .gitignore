@@ -9,3 +9,11 @@ zynkora-aeropuertos/
 # Certificado autofirmado que genera demo-server.js para el HTTPS de la LAN.
 # Se regenera solo, y lleva la IP de la máquina adentro: no va al repo.
 certs/
+
+# Variables de entorno del deploy (DOMAIN/EMAIL). Se crea a mano en la VM.
+infra/.env
+
+# Bundle de un solo archivo para compartir por WhatsApp/mail. Es un artefacto
+# derivado (1,3 MB que cambian enteros en cada rebuild): se regenera con
+# `python3 build-bundle.py`, no se versiona.
+demo-totem-aeropuertos.html

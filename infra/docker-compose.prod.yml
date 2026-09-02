@@ -1,0 +1,53 @@
+# docker-compose.prod.yml — stack de producción de Zynkora Aeropuertos.
+#
+#   Nginx (TLS + estáticos) + Certbot (renovación del certificado).
+#   Proyecto ESTÁTICO: no lleva backend/postgres/broker (a diferencia de galicia).
+#
+# Requiere:
+#   - infra/.env  con  DOMAIN=<ip-con-guiones>.sslip.io  y  EMAIL=<tu-mail>
+#   - El certificado ya obtenido una vez (ver DEPLOY.md, paso "obtener certificado").
+#
+#   docker compose -p zynkora --project-directory . \
+#     -f infra/docker-compose.prod.yml --env-file infra/.env up -d
+#
+# Se corre desde la RAÍZ del repo. Los flags -p/--project-directory fijan el
+# nombre de proyecto (prefijo de volúmenes = zynkora_) y hacen que las rutas
+# relativas del compose y el web root resuelvan desde la raíz.
+
+services:
+
+  # ── Nginx: TLS + estáticos ──
+  nginx:
+    image: nginx:alpine
+    container_name: zynkora-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN}
+    volumes:
+      - ./infra/nginx/zynkora.conf.template:/etc/nginx/templates/zynkora.conf.template:ro
+      - ./:/usr/share/nginx/html:ro                 # el repo entero como web root
+      - certbot-conf:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot
+    networks: [zynkora]
+
+  # ── Certbot: renueva el certificado cada 12 h (webroot) ──
+  certbot:
+    image: certbot/certbot
+    container_name: zynkora-certbot
+    restart: unless-stopped
+    entrypoint: /bin/sh -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done'
+    volumes:
+      - certbot-conf:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    networks: [zynkora]
+
+volumes:
+  certbot-conf:
+  certbot-www:
+
+networks:
+  zynkora:
+    driver: bridge

@@ -29,6 +29,42 @@
   /* Superficie más profunda que --aa-ink, para el chasis y los subtítulos. */
   --aa-night:#0B1119;
 
+  /* ── Superficies y tinta ─────────────────────────────────────────────
+     --aa-night y --aa-ink venían haciendo doble función: color de fondo
+     oscuro Y color de texto oscuro sobre fondo claro. Mientras hubo un solo
+     modo daba igual; con modo claro no, porque dar vuelta uno rompe el otro.
+
+     Estos tres tokens separan los roles:
+       --sup-1  superficie profunda (marco, reposo, cabeceras, subtítulo)
+       --sup-2  superficie secundaria (llamada, ocupación)
+       --tinta  la tinta que va SOBRE esas superficies, como triplete RGB
+                para poder escribir rgba(var(--tinta), .6) y conservar las
+                mismas opacidades en los dos modos.
+     En modo oscuro valen lo de siempre; el modo claro sólo los repisa. */
+  --sup-1:#0B1119;
+  --sup-2:#1B2430;
+  --tinta:255,255,255;
+
+  /* ── Acento: dos roles que hasta ahora se resolvían a mano ───────────
+     --sobre-acento  la tinta que va ENCIMA de un fondo de acento. Era #fff
+                     escrito en cada regla, lo cual funciona mientras el
+                     acento sea oscuro. Con las paletas ámbar y amarilla no:
+                     blanco sobre #FFD400 da 1.6:1. Ahí pasa a tinta oscura.
+     --acento-txt    el acento usado COMO texto sobre una superficie
+                     profunda. En oscuro es una tinta clara del acento; en
+                     modo claro tiene que ser la versión oscura, porque un
+                     #66C8D4 sobre fondo claro directamente no se lee.
+     --exito-txt     lo mismo para el verde. */
+     --acento-fondo  el acento cuando hace de FONDO de un texto. Va apareado
+                     con --sobre-acento: el par siempre pasa 4.5:1, y cuál de
+                     los dos tonos del acento se usa depende de la paleta
+                     (las oscuras usan el -dark con tinta blanca; las ámbar
+                     usan el tono pleno con tinta oscura). */
+  --acento-fondo:var(--aa-teal-dark);
+  --sobre-acento:#fff;
+  --acento-txt:var(--aa-teal-t60);
+  --exito-txt:var(--aa-green);
+
   /* ── Movimiento ──────────────────────────────────────────────────────
      Una sola escala de duración y dos curvas, para que todo el tótem se
      mueva con el mismo criterio en vez de con valores sueltos por regla. */
@@ -202,7 +238,7 @@
 .alert-btn{
   position:relative;flex:0 0 auto;
   display:inline-flex;align-items:center;gap:11px;
-  background:var(--aa-panic);color:#fff;border:none;
+  background:var(--aa-panic-dark);color:#fff;border:none;
   padding:0 20px 0 15px;height:66px;border-radius:16px;cursor:pointer;
   font-family:var(--font-display);font-weight:600;font-size:14.5px;line-height:1.12;
   text-align:left;letter-spacing:-.01em;
@@ -251,8 +287,8 @@
 .cta:hover .mf-chev{transform:translateX(4px)}
 .cta .mf-chev{margin-left:auto;color:var(--aa-teal-dark)}
 .cta-ic{
-  flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--aa-teal);
-  color:#fff;display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--acento-fondo);
+  color:var(--sobre-acento);display:flex;align-items:center;justify-content:center;
 }
 .cta-ic svg{width:22px;height:22px}
 
@@ -266,7 +302,7 @@
 }
 .a11y-btn svg{width:24px;height:24px}
 .a11y-btn:hover{background:rgba(255,255,255,.22)}
-.a11y-btn[aria-pressed="true"]{background:var(--aa-teal);border-color:var(--aa-teal-t60);color:#fff}
+.a11y-btn[aria-pressed="true"]{background:var(--acento-fondo);border-color:var(--aa-teal-t60);color:var(--sobre-acento)}
 
 /* ═══════════════════════════════════════════════════════════════════════
    BOT DE VOZ
@@ -304,7 +340,7 @@
 .caption{
   position:absolute;left:0;right:0;bottom:0;z-index:40;
   display:flex;align-items:center;gap:15px;
-  background:var(--aa-night);color:#fff;
+  background:var(--sup-1);color:rgb(var(--tinta));
   border-top:3px solid var(--aa-teal);
   padding:15px 22px 17px;
   font-family:var(--font-body);font-size:17px;font-weight:600;line-height:1.34;
@@ -342,7 +378,7 @@
 /* Burbuja del usuario: teal sólido y alineada a la derecha, para que la
    conversación se lea de un vistazo sin tener que interpretar quién dijo qué. */
 .bubble.user{
-  background:var(--aa-teal);color:#fff;align-self:flex-end;
+  background:var(--acento-fondo);color:var(--sobre-acento);align-self:flex-end;
   border-bottom-right-radius:4px;font-weight:600;
 }
 
@@ -369,11 +405,11 @@
 }
 .reply:hover{border-color:var(--aa-teal);box-shadow:0 8px 20px rgba(27,36,48,.1)}
 .reply:active{transform:scale(.985)}
-.reply .mf-chev{margin-left:auto;color:var(--aa-teal)}
+.reply .mf-chev{margin-left:auto;color:var(--aa-teal-dark)}
 /* La salida a un humano no compite con las opciones que resuelven solas:
    queda disponible siempre, pero en tono secundario. */
 .reply.human{border-color:var(--aa-line);color:var(--aa-gray);font-weight:600}
-.reply.human .mf-chev{color:var(--aa-gray-light)}
+.reply.human .mf-chev{color:var(--aa-gray)}
 
 /* ═══════════════════════════════════════════════════════════════════════
    LECTURA POR CÁMARA (QR Y PATENTE)
@@ -449,7 +485,7 @@
 .tk-row b{font-family:var(--font-display);font-weight:600;font-size:16px;color:var(--aa-ink)}
 .tk-total{border-bottom:none;padding-top:14px}
 .tk-total b{font-size:30px;letter-spacing:-.02em}
-.tk-old{font-size:14px;color:var(--aa-gray-light);text-decoration:line-through;margin-right:8px}
+.tk-old{font-size:14px;color:var(--aa-gray);text-decoration:line-through;margin-right:8px}
 
 /* ═══════════════════════════════════════════════════════════════════════
    SEÑALÉTICA DINÁMICA DE OCUPACIÓN
@@ -459,22 +495,32 @@
 
 .occ{display:flex;flex-direction:column;gap:13px;margin-top:4px}
 .occ-row{display:flex;align-items:center;gap:12px}
+/* Dos renglones: el código de playa (E1…E5) es lo que está pintado en la
+   señalética del aeropuerto y es por donde la gente se orienta; la
+   descripción va debajo, más chica, para quien no se sabe los códigos. */
 .occ-lvl{
-  font-family:var(--font-display);font-weight:600;font-size:16px;color:#fff;
-  width:66px;flex:0 0 auto;letter-spacing:-.01em;
+  width:104px;flex:0 0 auto;display:flex;flex-direction:column;gap:1px;
+}
+.occ-lvl b{
+  font-family:var(--font-display);font-weight:700;font-size:17px;color:rgb(var(--tinta));
+  line-height:1;letter-spacing:-.01em;
+}
+.occ-lvl i{
+  font-family:var(--font-body);font-style:normal;font-weight:600;font-size:10.5px;
+  color:rgba(var(--tinta),.62);line-height:1.2;
 }
 .occ-slots{flex:1;display:flex;gap:3px;height:16px;min-width:0}
-.occ-slots i{flex:1;background:rgba(255,255,255,.22);border-radius:2px;transition:background var(--dur) var(--ease-out)}
-.occ-slots i.taken{background:rgba(255,255,255,.72)}
+.occ-slots i{flex:1;background:rgba(var(--tinta),.22);border-radius:2px;transition:background var(--dur) var(--ease-out)}
+.occ-slots i.taken{background:rgba(var(--tinta),.72)}
 .occ-n{
-  font-family:var(--font-display);font-weight:700;font-size:19px;color:#fff;
+  font-family:var(--font-display);font-weight:700;font-size:19px;color:rgb(var(--tinta));
   width:74px;flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums;
 }
 .occ-n span{font-family:var(--font-body);font-weight:600;font-size:11px;opacity:.7;display:block;
   letter-spacing:.06em;text-transform:uppercase;margin-top:1px}
 .occ-chip{
   font-family:var(--font-body);font-weight:700;font-size:9.5px;letter-spacing:.1em;
-  padding:3px 7px;border-radius:5px;background:var(--aa-panic);color:#fff;
+  padding:3px 7px;border-radius:5px;background:var(--aa-panic-dark);color:#fff;
 }
 .occ-chip.pocos{background:var(--aa-green);color:var(--aa-green-ink)}
 
@@ -484,10 +530,14 @@
 .lang-sw{display:flex;gap:4px;align-items:center}
 .lang-sw button{
   font-family:var(--font-body);font-weight:700;font-size:11px;letter-spacing:.06em;
-  color:rgba(255,255,255,.62);background:rgba(255,255,255,.1);border:1px solid transparent;
-  padding:5px 9px;border-radius:8px;cursor:pointer;
+  color:rgba(var(--tinta),.62);background:rgba(var(--tinta),.1);border:1px solid transparent;
+  padding:5px 8px;border-radius:8px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;line-height:1;
 }
-.lang-sw button[aria-pressed="true"]{background:var(--aa-teal);color:#fff;border-color:var(--aa-teal-t60)}
+/* El emoji no hereda el letter-spacing ni el peso del botón: se aísla para
+   que no quede separado de las letras ni recortado por la altura de línea. */
+.lang-sw button .fl{font-size:13px;letter-spacing:0;line-height:1}
+.lang-sw button[aria-pressed="true"]{background:var(--acento-fondo);color:var(--sobre-acento);border-color:var(--aa-teal-t60)}
 
 /* ═══════════════════════════════════════════════════════════════════════
    FOCO Y MODO ACCESIBLE
@@ -513,7 +563,8 @@ body.a11y .causa-txt span{font-size:14px}
 body.a11y .bubble{font-size:17px}
 body.a11y .caption{font-size:19px}
 body.a11y .reply{font-size:17px;min-height:62px;border-width:2.5px}
-body.a11y .occ-lvl{font-size:18px}
+body.a11y .occ-lvl b{font-size:19px}
+body.a11y .occ-lvl i{font-size:12px}
 body.a11y .scan-state{font-size:15.5px}
 /* Con el modo activo el foco tiene que ser imposible de perder. */
 body.a11y button:focus-visible{outline-width:4px}
